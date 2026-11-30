@@ -322,16 +322,16 @@ describe('ListingForm', () => {
       const user = userEvent.setup({ applyAccept: false });
       renderForm();
       const input = screen.getByLabelText(/Photo/);
-      expect(screen.queryByRole('img', { name: 'Aperçu de la photo choisie' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('img', { name: 'Aperçu du fichier choisi' })).not.toBeInTheDocument();
 
       await user.upload(input, png);
 
-      expect(screen.getByRole('img', { name: 'Aperçu de la photo choisie' })).toHaveAttribute('src', 'blob:apercu');
+      expect(screen.getByRole('img', { name: 'Aperçu du fichier choisi' })).toHaveAttribute('src', 'blob:apercu');
       expect(createObjectURL).toHaveBeenCalledWith(png);
 
       await user.upload(input, new File(['x'], 'notes.pdf', { type: 'application/pdf' }));
 
-      expect(screen.queryByRole('img', { name: 'Aperçu de la photo choisie' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('img', { name: 'Aperçu du fichier choisi' })).not.toBeInTheDocument();
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:apercu');
     });
 

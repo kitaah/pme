@@ -50,7 +50,7 @@ function ApercuPhoto({ photo }: Readonly<{ photo?: File }>) {
   return (
     <div className="flex size-[72px] flex-none items-center justify-center overflow-hidden rounded-[10px] border border-line bg-panel text-gold">
       {url ? (
-        <img src={url} alt="Aperçu de la photo choisie" className="size-full object-cover" />
+        <img src={url} alt="Aperçu du fichier choisi" className="size-full object-cover" />
       ) : (
         <ImageIcon aria-hidden="true" className="size-[26px]" strokeWidth={1.5} />
       )}
