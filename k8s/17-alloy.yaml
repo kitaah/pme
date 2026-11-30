@@ -91,14 +91,21 @@ spec:
               readOnly: true
             - name: data
               mountPath: /tmp/alloy
+          # Apres un redemarrage de l'ordinateur, tout le cluster redemarre en meme temps : Alloy met du temps a decouvrir
+          # les pods et a s'installer (CPU limite a 200m). Sans startupProbe, la livenessProbe le tuait avant la fin
+          # (CrashLoopBackOff). La startupProbe laisse jusqu'a 180 s (5 s x 36) ; la liveness ne demarre qu'ensuite.
+          # La liveness interroge /-/healthy (le processus repond), pas /-/ready (les composants sont prets).
+          startupProbe:
+            httpGet: { path: /-/healthy, port: 12345 }
+            periodSeconds: 5
+            failureThreshold: 36
           readinessProbe:
             httpGet: { path: /-/ready, port: 12345 }
-            initialDelaySeconds: 5
             periodSeconds: 5
           livenessProbe:
-            httpGet: { path: /-/ready, port: 12345 }
-            initialDelaySeconds: 15
+            httpGet: { path: /-/healthy, port: 12345 }
             periodSeconds: 10
+            failureThreshold: 6
       volumes:
         - name: config
           configMap:
