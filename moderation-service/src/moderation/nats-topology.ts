@@ -100,7 +100,7 @@ export async function ensureStreams(nats: NatsConfig, attempts = 20): Promise<vo
       }
       logger.warn(`NATS injoignable (tentative ${attempt}/${attempts}) : ${String(error)}`);
       await sleep(3000);
-      return tryFrom(attempt + 1);
+      await tryFrom(attempt + 1);
     }
   };
   return tryFrom(1);

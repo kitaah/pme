@@ -89,7 +89,7 @@ describe('auth', () => {
     expect(keycloak.logout).toHaveBeenCalledWith({ redirectUri: window.location.origin });
   });
 
-  describe("adresse de retour apres la connexion", () => {
+  describe('adresse de retour apres la connexion', () => {
     // initAuth memorise sa promesse au niveau du module : chaque cas recharge le module pour repartir de zero.
     async function initAt(path: string) {
       sessionStorage.clear();
@@ -143,7 +143,7 @@ describe('auth', () => {
       expect(keycloak.logout).toHaveBeenCalled();
     });
 
-    it("renvoie de nouveau vers « Mes annonces » a la connexion suivante, apres une deconnexion", async () => {
+    it('renvoie de nouveau vers « Mes annonces » a la connexion suivante, apres une deconnexion', async () => {
       await initAt('/');
       logout();
       const options = await initFrom('/');
