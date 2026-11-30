@@ -127,6 +127,7 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 |---|---|
 | **`make minikube-up`** | Démarre Minikube (pilote Docker, Calico, ports 80 et 443 publiés sur `127.0.0.1`), puis enchaîne `ingress`, `istio`, `cert-manager`, `ca-cert` et `metrics-server`. Les options de création ne s'appliquent qu'à un cluster neuf. |
 | **`make minikube-down`** | Arrête Minikube. Le cluster et ses données sont conservés. |
+| **`make resume`** | Relance le cluster après un arrêt ou un redémarrage de l'ordinateur : `minikube start`, attente d'Istio, puis redémarrage de Traefik et des pods de l'application. Évite les pods mal raccordés au maillage (`Connection refused` sur le port 15008 dans le log de `ztunnel`). Les données sont conservées. |
 | **`make helm`** | Installe Helm sur l'ordinateur s'il est absent, avec le script officiel (version épinglée, `sudo` demandé). Sans effet s'il est déjà là. Requis par `ingress` et `istio`. |
 | **`make ingress`** | Désactive l'ingress de Minikube, installe Traefik par son chart Helm (version épinglée, plugin de validation des jetons compris) et attend qu'il soit prêt. Coupe l'ingress quelques secondes lors d'une mise à jour. |
 | **`make ingress-restart`** | Redémarre Traefik et attend qu'il soit prêt. À lancer quand tous les sites répondent « 502 Bad Gateway » alors que les pods sont prêts : le certificat que le maillage donne à Traefik dure 24 h, et s'il n'a pas été renouvelé (portable mis en veille, par exemple), les pods refusent ses connexions. Le log de `ztunnel` affiche alors `ExpiredContext`. |

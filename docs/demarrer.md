@@ -40,7 +40,7 @@ elle-même, dans le namespace `pme`.
 |---|---|
 | **Premier démarrage**, ou après `minikube delete` | Toute la procédure de la section « Depuis zéro » |
 | **Après `make undeploy`** | `make image` (facultatif), `make deploy`, `make pods` |
-| **Après `make minikube-down` ou un redémarrage de l'ordinateur** | `minikube start`, puis `make pods` : la plateforme reprend telle qu'elle était |
+| **Après `make minikube-down` ou un redémarrage de l'ordinateur** | `make resume`, puis `make app` : la plateforme reprend telle qu'elle était |
 | **Après un changement de code** | `make redeploy` |
 | **Après un changement de branche** | `make image`, puis `make deploy` (voir « Changer de branche » plus bas) |
 | **Repartir d'un namespace vide, cluster conservé** | `make reset` |
@@ -142,15 +142,32 @@ Pour avoir des annonces de test, lance `make seed-listings SEED_USER=<identifian
 
 ## Après un arrêt ou un redémarrage
 
-`make minikube-down` arrête le cluster sans le supprimer. Pour le relancer :
+`make minikube-down` arrête le cluster sans le supprimer, et un redémarrage de l'ordinateur fait de même. Les données,
+les secrets, les images, l'autorité locale et le réglage `inotify` sont conservés : rien de la procédure « Depuis zéro »
+ne se refait. Docker doit tourner (il démarre normalement seul avec l'ordinateur). Une seule commande relance tout :
 
 ```bash
-minikube start
-make pods
+make resume
+make app
 ```
 
-Les données sont conservées. Si tous les sites répondent `502 Bad Gateway` alors que les pods sont prêts, le certificat
-du maillage Istio a expiré pendant l'arrêt : `make ingress-restart` règle le problème.
+`make resume` enchaîne quatre étapes : `minikube start`, l'attente d'Istio (`istiod`, `istio-cni-node` et `ztunnel`),
+le redémarrage de Traefik puis de tous les pods de l'application, enfin l'attente de leur disponibilité avec l'affichage
+de `make pods`. Comptez deux à trois minutes, Keycloak étant le plus lent.
+
+Le redémarrage des pods n'est pas superflu. Au démarrage de l'ordinateur, Kubernetes relance tout en même temps : un pod
+peut démarrer avant que `ztunnel` soit prêt. Il tourne alors normalement, ses sondes de santé réussissent, mais le
+maillage Istio refuse ses connexions. Le symptôme typique est un service qui répond « indisponible » (le stockage des
+photos, par exemple) alors que tous les pods sont `Running`. Le log de `ztunnel` l'indique :
+`kubectl -n istio-system logs ds/ztunnel | grep "Connection refused"` affiche des erreurs vers le port `15008`.
+Redémarrer le pod concerné une fois Istio prêt le raccorde correctement, c'est ce que fait `make resume`.
+
+Si l'application ne répond pas alors que les pods sont prêts, c'est presque toujours un certificat du maillage Istio
+périmé pendant l'arrêt (ils durent 24 h) :
+
+- Tous les sites répondent `502` : `make ingress-restart`.
+- Les pods ne se joignent plus (PostgreSQL `ECONNRESET`, NATS `CONNECTION_REFUSED`, pods en `CrashLoopBackOff`) :
+  `make mesh-renew`.
 
 ## Changer de branche
 
@@ -181,5 +198,6 @@ ne supprime rien : elles se retirent à la main, ou avec `make reset`.
 | ztunnel plante avec `Too many open files` | La limite `inotify` de l'ordinateur est trop basse | `make inotify` (lancé aussi par `make istio`) |
 | Keycloak n'est pas prêt après une minute | Démarrage lent, mémoire insuffisante | `make pods` et patienter ; vérifier la mémoire libre de l'ordinateur |
 | Tous les sites répondent `502` | Certificat du maillage expiré | `make ingress-restart` |
+| Un service répond « indisponible » (photos, par exemple) alors que les pods sont `Running` ; `Connection refused` sur le port `15008` dans le log de `ztunnel` | Un pod a démarré avant `ztunnel` après un redémarrage de l'ordinateur | `make resume`, ou `kubectl -n pme rollout restart deploy/<nom>` pour un seul pod |
 | Le navigateur refuse le certificat, ou la connexion à Keycloak échoue | `pme-ca.crt` n'est pas importé, ou c'est l'ancien après un `minikube delete` | Importer le nouveau `pme-ca.crt` (voir « Importer le certificat dans le navigateur ») |
 | PostgreSQL affiche `Skipping initialization` | Un ancien volume a survécu à un `undeploy` | `make undeploy` puis `make deploy` : `undeploy` supprime désormais ces volumes |

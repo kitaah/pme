@@ -91,7 +91,7 @@ nav:
       - Authentification: securite/authentification.md
       - Chiffrement: securite/chiffrement.md
       - Secrets: securite/secrets.md
-      - Durcissement:d securite/durcissement.md
+      - Durcissement: securite/durcissement.md
       - Défenses applicatives: securite/application.md
   - Contribuer:
       - Modèle de fiche outil: outils/modele-fiche.md
