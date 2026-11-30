@@ -240,6 +240,7 @@ Le cluster est créé avec les paramètres suivants :
 | **`make redeploy`** | Reconstruit et recharge les images, puis redémarre progressivement l'API, la modération et l'interface pour appliquer une modification du code. |
 | **`make undeploy`** | Supprime le namespace `pme`, donc la plateforme et ses données, volumes compris. |
 | **`make minikube-down`** | Arrête le cluster sans le supprimer. |
+| **`make resume`** | Relance le cluster après un arrêt, attend Istio, puis redémarre les pods. |
 
 La procédure complète du premier démarrage, avec les secrets et les adresses locales, est décrite dans la page
 [Démarrer le projet](../demarrer.md). En résumé : `make minikube-up` crée le cluster, `make seal` chiffre les secrets,

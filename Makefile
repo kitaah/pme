@@ -4,7 +4,7 @@
 
 .PHONY: help install test test-integration test-perf image-test \
         lint format format-check lint-yaml lint-docker lint-k8s secrets-scan audit coverage sonar quality \
-        minikube-up minikube-down helm ingress ingress-restart mesh-renew inotify istio istio-scan mesh-check authz-check netpol-check jwt-check smoke seed-listings seed-listings-clean cert-manager ca-cert ca-configmap metrics-server hpa tunnel hosts \
+        minikube-up minikube-down resume helm ingress ingress-restart mesh-renew inotify istio istio-scan mesh-check authz-check netpol-check jwt-check smoke seed-listings seed-listings-clean cert-manager ca-cert ca-configmap metrics-server hpa tunnel hosts \
         env kubeseal sealed-secrets sealed-prereqs seal image image-api image-moderation image-frontend deploy redeploy restart undeploy reset \
         garage-secrets db-secrets seal-now garage-init \
         pods logs logs-api logs-moderation logs-keycloak \
@@ -85,6 +85,7 @@ help:
 	@echo "  Cluster"
 	@echo "    make minikube-up              - Demarre Minikube (rend aussi les scripts executables)"
 	@echo "    make minikube-down            - Arrete Minikube"
+	@echo "    make resume                   - Relance le cluster apres un arret ou un redemarrage de l'ordinateur (attend Istio, puis redemarre les pods)"
 	@echo "    make helm                     - Installe Helm sur l'ordinateur s'il est absent (requis par make ingress)"
 	@echo "    make ingress                  - Installe l'ingress Traefik (Helm) et attend qu'il soit pret"
 	@echo "    make ingress-restart          - Redemarre Traefik (donne un certificat neuf au pod) : a lancer en cas de 502 Bad Gateway partout"
@@ -172,6 +173,22 @@ minikube-up: scripts-perms
 
 minikube-down:
 	minikube stop
+
+# Reprise apres l'arret du cluster ou le redemarrage de l'ordinateur. Au demarrage, Kubernetes relance tout en meme temps :
+# des pods peuvent demarrer avant que ztunnel (le composant d'Istio qui les raccorde au maillage) soit pret. Ils tournent
+# alors, leurs sondes reussissent, mais le maillage refuse leurs connexions ("Connection refused" sur le port 15008 dans
+# le log de ztunnel ; erreurs ECONNRESET ou stockage des photos indisponible). Les redemarrer une fois Istio pret les
+# raccorde correctement. Les donnees sont sur des volumes : rien n'est perdu. Dans l'ordre : Istio, Traefik, puis les pods.
+resume:
+	minikube start
+	kubectl -n istio-system rollout status deploy/istiod --timeout=180s
+	kubectl -n istio-system rollout status ds/istio-cni-node --timeout=180s
+	kubectl -n istio-system rollout status ds/ztunnel --timeout=180s
+	kubectl -n $(TRAEFIK_NS) rollout restart deploy/traefik
+	@for d in $$(kubectl -n $(NS) get deploy -o name); do kubectl -n $(NS) rollout restart $$d; done
+	kubectl -n $(TRAEFIK_NS) rollout status deploy/traefik --timeout=120s
+	@for d in $$(kubectl -n $(NS) get deploy -o name); do kubectl -n $(NS) rollout status $$d --timeout=300s || exit 1; done
+	@$(MAKE) --no-print-directory pods
 
 # Helm (gestionnaire de paquets de Kubernetes) : installe une seule fois par ordinateur, avec le script officiel du projet
 # Helm (somme de controle verifiee, version epinglee). Il ecrit dans /usr/local/bin, d'ou le mot de passe administrateur.
@@ -793,7 +810,7 @@ test-integration:
 	cd api && npm run test:integration
 	cd moderation-service && npm run test:integration
 
-# Performance : meme scenario que le job performance-tests de la pipeline (profil allege « ci »).
+# Performance : meme scenario que le job test:performance de la pipeline (profil allege « ci »).
 # PostgreSQL et NATS sont lances dans des conteneurs jetables, sur des ports decales pour ne pas gener make port-forward.
 # Les identifiants sont ceux des conteneurs jetables (pme / ci) et ecrasent ceux de l'environnement du terminal.
 # Prerequis : Docker et k6 dans le PATH. Resultats (resume k6, logs de l'API) : perf-results/.
