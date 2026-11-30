@@ -62,7 +62,7 @@ export class ListingEventsPublisher {
         throw error;
       }
       await sleep(RETRY_DELAY_MS);
-      return this.publishWithRetry(jetstream, event, attempt + 1);
+      await this.publishWithRetry(jetstream, event, attempt + 1);
     }
   }
 }
