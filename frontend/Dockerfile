@@ -1,7 +1,7 @@
 # --- Etape 1 : build de l'application React ---
 # Images de base epinglees par leur empreinte (@sha256) : le cache de construction du registre GitLab reste valide tant que l'empreinte
 # ne change pas. Avec la seule etiquette, chaque mise a jour de l'image sur Docker Hub invalidait tout le cache : les `npm ci` etaient
-# refaits et le job `image-tests` depassait sa limite de 6 minutes. Mise a jour VOLONTAIRE : `docker buildx imagetools inspect <image>`
+# refaits et le job `build:images` depassait sa limite de 6 minutes. Mise a jour VOLONTAIRE : `docker buildx imagetools inspect <image>`
 # (ligne Digest), puis remplacer l'empreinte dans les Dockerfile de api, moderation-service et frontend.
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
 WORKDIR /app
