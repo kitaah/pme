@@ -111,8 +111,8 @@ Certains fichiers sont volontairement exclus de l'analyse ou du calcul de couver
 | **Les fichiers de configuration** | Ils ne contiennent aucune règle de gestion à vérifier. |
 
 !!! note "À savoir"
-    Le job d'analyse est le seul de la pipeline qui attende un autre job : il a besoin des rapports de couverture
-    produits par les tests unitaires.
+    Le job d'analyse, `quality:sonar`, attend les quatre jobs de tests unitaires : il a besoin des rapports de couverture
+    qu'ils produisent. Seule la chaîne des images (`build:images`, contrôles, `publish:images`) a aussi des jobs qui s'attendent.
 
 ## Fichiers et dossiers principaux
 

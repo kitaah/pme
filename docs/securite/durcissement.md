@@ -116,7 +116,7 @@ retirées, sauf celles qui sont indispensables. Le projet ajoute trois protectio
 |---|---|
 | **Namespace dédié** | Les composants vivent seuls dans `istio-system`. Ce namespace est le seul à déclarer le niveau `privileged` des standards de sécurité des pods. `pme` reste en `baseline`. |
 | **Profil seccomp par défaut** | L'agent istio-cni se voit appliquer le profil du moteur : le noyau refuse les appels système dangereux dont il n'a pas besoin. Le chart de ztunnel n'offre pas ce réglage. |
-| **Images analysées** | `make istio-scan` et le job `istio-scan` de la pipeline recherchent les failles corrigeables dans les trois images d'Istio. Une faille CRITICAL fait échouer le contrôle. Les failles HIGH sont comptées et conservées dans un rapport, car ces images sont publiées par Istio : le correctif vient d'une nouvelle version d'Istio. |
+| **Images analysées** | `make istio-scan` et le job `test:security:istio` de la pipeline recherchent les failles corrigeables dans les trois images d'Istio. Une faille CRITICAL fait échouer le contrôle. Les failles HIGH sont comptées et conservées dans un rapport, car ces images sont publiées par Istio : le correctif vient d'une nouvelle version d'Istio. |
 
 **Qui peut joindre quoi : les politiques réseau**
 Dans un cluster Kubernetes, tout pod peut joindre n'importe quel autre. Une **politique réseau** supprime cette
@@ -157,7 +157,7 @@ Les trois images sont construites en plusieurs étapes : les premières installe
 sources, les outils de développement et les dépendances de compilation restent dans l'étape de construction et ne sont
 jamais livrés. L'interface est servie par une variante de nginx prévue pour s'exécuter sans privilège.
 
-Les images de l'API et de la modération ne contiennent pas non plus `npm`, `corepack` ni `yarn` : ces outils de l'image Node ne servent pas à lancer l'application, et leurs paquets embarqués portaient des failles signalées par Trivy. L'image de l'interface met à jour ses paquets système à la construction, pour la même raison.
+Les images de l'API et de la modération ne contiennent pas non plus `npm`, `corepack` ni `yarn` : ces outils de l'image Node ne servent pas à lancer l'application, et leurs paquets embarqués portaient des failles signalées par Trivy. L'image de l'interface met à jour ses paquets système à la construction, pour la même raison, et repose sur l'image `nginx-unprivileged` dans sa dernière version corrigée.
 
 Cela n'est pas seulement déclaré, c'est vérifié à chaque passage de la pipeline :
 

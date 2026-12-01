@@ -4,8 +4,8 @@
 
 | Information | Détail |
 |---|---|
-| **Rôle** | Recherche les failles de sécurité connues dans les images Docker et dans les dépendances du projet |
-| **Version** | Trivy 0.71.2 |
+| **Rôle** | Recherche les failles de sécurité connues dans les images Docker, dans les dépendances du projet et dans les images d'Istio |
+| **Version** | Trivy 0.71.2, lancé dans la pipeline depuis son image officielle `aquasec/trivy`, désignée par son empreinte |
 | **Adresse en local** | Aucune |
 
 ## Description
@@ -50,11 +50,19 @@ base -> trivy
 trivy -> rapport
 ```
 
-**Deux analyses complémentaires.**
-Trivy intervient deux fois dans la pipeline, sur des périmètres différents. L'analyse des **images** porte sur ce qui
-part réellement en production : l'image de base et les bibliothèques installées. L'analyse des **dépendances** porte
-sur les fichiers du dépôt, outils de développement compris. Ces derniers n'arrivent jamais en production, mais une
-faille dans un outil de construction peut compromettre l'ordinateur d'un développeur ou la pipeline elle-même.
+**Trois analyses, trois jobs.**
+Trivy intervient trois fois dans la pipeline, sur des périmètres différents. L'analyse des **images** du projet
+(`test:security:images`) porte sur ce qui part réellement en production : l'image de base et les bibliothèques
+installées. L'analyse des **dépendances** (`test:security:dependencies`) porte sur les fichiers du dépôt, outils de
+développement compris. Ces derniers n'arrivent jamais en production, mais une faille dans un outil de construction peut
+compromettre l'ordinateur d'un développeur ou la pipeline elle-même. L'analyse des **images d'Istio**
+(`test:security:istio`) surveille le maillage de services, dont les images ne sont pas reconstruites par le projet.
+
+**Une image officielle, épinglée.**
+Dans la pipeline, Trivy n'est pas téléchargé comme un programme : le job démarre dans l'image officielle de Trivy. Cela
+supprime le téléchargement depuis GitHub, source d'échecs. L'image est désignée par son empreinte (`@sha256:…`) et pas
+seulement par sa version, car une étiquette Docker peut être réécrite alors qu'une empreinte désigne toujours la même
+image. Les trois jobs partagent la même image.
 
 **Le projet ne bloque que ce qui est corrigeable.**
 Seules les failles de gravité élevée ou critique font échouer la pipeline, et uniquement lorsqu'un correctif existe.
@@ -81,6 +89,7 @@ pipeline. Une exception sans échéance deviendrait une dette oubliée.
 ## Rôle dans le projet
 
 - Il analyse les trois images avant leur publication : l'API, le service de modération et l'interface.
+- Il analyse aussi les trois images d'Istio (plan de contrôle, agent réseau et ztunnel).
 - Il analyse aussi les dépendances du back-end (module commun, API, modération) et de l'interface, outils de développement compris.
 - Il bloque la pipeline dès qu'une faille élevée ou critique dispose d'un correctif.
 - Il conserve un rapport par analyse, ce qui garde une trace de l'état de sécurité à chaque publication.
@@ -102,7 +111,7 @@ Les deux analyses se répartissent ainsi :
 | Fichier ou dossier | Description |
 |---|---|
 | **`.trivyignore`** | Liste les exceptions : identifiant de la faille, justification et date d'expiration. |
-| **`.gitlab-ci.yml`** | Définit les deux analyses, dans les jobs des images et des dépendances. |
+| **`.gitlab-ci.yml`** | Définit les trois analyses : jobs `test:security:images`, `test:security:dependencies` et `test:security:istio`. |
 | **`docker-bake.hcl`** | Décrit la construction des images analysées. |
 | **`api/Dockerfile`** | Décrit la fabrication de l'image de l'API, dont son image de base. |
 | **`moderation-service/Dockerfile`** | Même rôle pour le service de modération. |
@@ -112,19 +121,20 @@ Les deux analyses se répartissent ainsi :
 
 À lancer dans un terminal, depuis le dossier du projet, Docker et le cluster démarrés.
 
-**Prérequis de `make image-test`.** Cette commande suppose que container-structure-test et Trivy sont installés sur l'ordinateur. Ce n'est pas obligatoire : la pipeline les télécharge elle-même, dans des versions fixées, et passe ces contrôles à chaque commit sur la branche principale.
+**Prérequis de `make image-test`.** Cette commande suppose que container-structure-test et Trivy sont installés sur l'ordinateur. Ce n'est pas obligatoire : la pipeline utilise des versions fixées de ces outils et passe ces contrôles à chaque commit sur la branche principale.
 
 | Commande | Description |
 |---|---|
 | **`make image`** | Construit les images à analyser. |
 | **`make image-test`** | Contrôle la structure des images, puis leurs failles. |
+| **`make istio-scan`** | Analyse les trois images d'Istio. |
 | **`make audit`** | Recherche les failles des dépendances avec l'outil fourni par `npm`. |
 | **`trivy image --severity HIGH,CRITICAL`**<br>**`--ignore-unfixed pme-api:dev`** | Analyse l'image de l'API seule. |
 
 Pour corriger une faille :
 
 1. Lire dans le rapport la dépendance ou le paquet en cause, et la version qui corrige le problème.
-2. Mettre à jour la dépendance, ou l'image de base si la faille vient du système.
+2. Mettre à jour la dépendance, ou l'image de base si la faille vient du système. Pour changer de version de Trivy lui-même : `docker buildx imagetools inspect aquasec/trivy:<version>`, puis mettre à jour la version et l'empreinte dans `.gitlab-ci.yml`.
 3. Reconstruire l'image, puis relancer l'analyse.
 4. Si la mise à jour est impossible dans l'immédiat, ajouter une exception datée et justifiée.
 

@@ -45,14 +45,15 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
     finale dans la branche principale, sinon les contrôles ne se lancent pas.
 
 !!! note "À savoir"
-    Les jobs n'attendent pas les uns les autres, sauf `sonar`, qui attend les rapports de couverture des tests
-    unitaires. La durée d'une pipeline est donc celle de son job le plus long.
+    Les jobs n'attendent pas les uns les autres, sauf `quality:sonar`, qui attend les rapports de couverture des tests
+    unitaires, et la chaîne des images : `build:images`, puis `test:image` et `test:security:images`, puis
+    `publish:images`. La durée d'une pipeline est donc celle de sa chaîne la plus longue, celle des images.
 
 ## Optimisations
 
 | Technique | Effet |
 |---|---|
-| **Jobs indépendants** | Les jobs démarrent ensemble. La durée est celle du job le plus long. |
+| **Jobs indépendants** | Les jobs démarrent ensemble, sauf Sonar et la chaîne des images. La durée est celle de la chaîne la plus longue. |
 | **Cache des paquets npm** | Un cache partagé par le module commun, l'API et la modération (un seul `npm ci` à la racine), un autre pour l'interface. Ils sont renouvelés quand `package-lock.json` change. |
 | **Lint en parallèle** | Le lint du code tourne en 4 jobs (un par module) et le lint YAML en 1 job, tous indépendants. Les 4 jobs du lint du code partagent un cache npm. |
 | **Clonage minimal** | Seul le dernier commit est récupéré. Sonar récupère tout l'historique. |
@@ -60,37 +61,41 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 | **Compression rapide** | Les archives de cache et d'artefacts se compressent vite plutôt que petit. |
 | **Un seul Docker pour l'intégration** | L'API et la modération partagent un démarrage de Docker-in-Docker. |
 | **Miroir d'images** | PostgreSQL et NATS sont téléchargés depuis le miroir de Google. |
-| **Construction parallèle** | Les trois images sont construites en même temps avec BuildKit. |
-| **Cache de construction** | Les couches des images (notamment `npm ci`) sont conservées dans le registre GitLab, dans les dépôts `cache/`. Une couche n'est reconstruite que si ses fichiers changent. |
-| **Images de base épinglées** | Les Dockerfile désignent `node` et `nginx` par leur empreinte (`@sha256:…`) et non par leur seule étiquette. Une mise à jour de l'image sur Docker Hub ne vide donc pas le cache de construction. |
+| **Construction parallèle** | Les trois images sont construites en même temps avec BuildKit, dans un seul job (`build:images`). |
+| **Cache de construction** | Les couches des images (notamment `npm ci`) sont conservées dans le registre GitLab, dans les dépôts `cache/`. Une couche n'est reconstruite que si ses fichiers changent. La couche `apk upgrade` de l'interface est renouvelée chaque semaine, pour recevoir les correctifs du système. |
+| **Images de base épinglées** | Les Dockerfile désignent `node` et `nginx-unprivileged` par leur empreinte (`@sha256:…`) et non par leur seule étiquette. Une mise à jour de l'image sur Docker Hub ne vide donc pas le cache de construction. |
 | **Dépendances de production à part** | Dans les Dockerfile de l'API et de la modération, les dépendances de production sont installées dans une étape dédiée, mise en cache tant que `package-lock.json` ne change pas. |
-| **Outils installés en parallèle** | container-structure-test et Trivy sont téléchargés en même temps, et la base de Trivy pendant la construction des images. |
-| **Analyses parallèles** | Les trois images sont contrôlées ensemble : structure puis vulnérabilités. |
+| **Images officielles pour Trivy et Hadolint** | Les deux outils sont tirés du registre Docker, sans téléchargement depuis GitHub : moins de temps perdu et pas de panne due à ce site. Leur image est épinglée par son empreinte. |
+| **Contrôles parallèles** | Les contrôles de structure (`test:image`) et les analyses de failles (`test:security:images`) tournent en même temps, dans deux jobs. Dans `test:image`, les trois images sont contrôlées ensemble. Trivy les analyse l'une après l'autre, car plusieurs Trivy en parallèle se disputent le verrou de son cache. |
 | **Annulation automatique** | Un nouveau commit annule la pipeline devenue inutile. |
 
 ## Fiabilité
 
-- Un job s'arrête après 5 minutes, ce qui protège le quota contre un blocage. `image-tests`, qui construit et publie trois images, dispose de 6 minutes.
+- Un job s'arrête après 5 minutes, ce qui protège le quota contre un blocage. `build:images`, qui construit trois images, dispose de 6 minutes.
 - Un job n'est relancé qu'en cas de panne du runner ou de l'API de GitLab, jamais après un test échoué.
-- Les versions de Trivy, container-structure-test et k6 sont fixées. Chaque téléchargement est vérifié par sa somme de contrôle.
+- Les versions de Trivy, Hadolint, container-structure-test et k6 sont fixées. Trivy et Hadolint sont lancés depuis leur image officielle, désignée par son empreinte : une étiquette Docker peut être réécrite, pas une empreinte. container-structure-test et k6 sont téléchargés, chacun vérifié par sa somme de contrôle, avec trois nouvelles tentatives si le téléchargement échoue.
 - Les mots de passe de test de la pipeline sont jetables : leurs services disparaissent à la fin du job.
 
 ## Quota
 
-La durée d'une pipeline est celle de son job le plus long. Le quota, lui, compte la **somme** des durées de tous les
+La durée d'une pipeline est celle de sa chaîne la plus longue. Le quota, lui, compte la **somme** des durées de tous les
 jobs, car chaque job est facturé pour son temps d'exécution. Comme tous les jobs tournent à chaque pipeline, il vaut mieux
 grouper les modifications en peu de commits plutôt que d'en pousser de nombreux petits. Les 4 jobs `lint:code` font
 chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans allonger sa durée.
 
 !!! warning "Attention"
-    Le job `image-tests` est le plus long. Cache de construction vide ou périmé (premier passage, `package-lock.json`
+    Le job `build:images` est le plus long. Cache de construction vide ou périmé (premier passage, `package-lock.json`
     modifié, empreinte d'image de base changée), il dépasse sa limite de 6 minutes. Cache rempli, il dure 2 à 3 minutes.
     Si le job échoue sur le délai, relancer **ce seul job** (`Retry`) : le cache est alors rempli. Avant une démonstration,
-    vérifier qu'un pipeline complet est passé en moins de 6 minutes.
+    vérifier qu'un pipeline complet est passé en moins de 6 minutes pour ce job.
 
     Pour mettre à jour une image de base : `docker buildx imagetools inspect node:24-alpine` (ligne `Digest`), puis
-    remplacer l'empreinte dans les Dockerfile de l'API, de la modération et de l'interface. Le premier pipeline suivant
-    reconstruit tout (cache vide), le second est rapide.
+    remplacer l'empreinte dans les Dockerfile de l'API et de la modération. Pour l'interface, même démarche avec
+    `nginx/nginx-unprivileged:<version>-alpine`. Le premier pipeline suivant reconstruit tout (cache vide), le second est
+    rapide.
+
+    Pour changer de version de Trivy ou de Hadolint : `docker buildx imagetools inspect aquasec/trivy:<version>` ou
+    `hadolint/hadolint:v<version>-alpine`, puis mettre à jour la version et l'empreinte dans `.gitlab-ci.yml`.
 
 ## Lire un résultat
 
@@ -99,7 +104,7 @@ chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans 
 3. Cliquer sur un job pour lire ses logs.
 4. Ouvrir l'onglet **Tests** de la pipeline pour voir chaque test unitaire et d'intégration.
 5. Télécharger les artefacts d'un job depuis le panneau de droite : rapports k6, rapports Trivy, couverture.
-6. Ouvrir le lien SonarCloud des logs du job `sonar` pour le détail de la qualité.
+6. Ouvrir le lien SonarCloud des logs du job `quality:sonar` pour le détail de la qualité.
 
 | Statut | Signification |
 |---|---|
@@ -113,13 +118,16 @@ chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans 
 | Symptôme | Cause probable et action |
 |---|---|
 | **Aucune pipeline après un push** | Branche autre que la principale, ou `[skip ci]` dans le message. |
-| **`sonar` refuse la branche** | L'offre gratuite n'analyse que la branche principale. |
-| **`image-tests` vert, mais rien dans le registre** | Le log s'arrête après les tests de structure : un bloc du script se terminait par `exit`, ce qui arrête tout le script avec succès. Ne jamais utiliser `exit` dans le script d'un job, mais `test "$status" -eq 0`. |
-| **`image-tests` échoue sur Trivy** | Une faille grave est corrigeable : mettre à jour la dépendance, sinon l'excuser dans `.trivyignore`. |
+| **`quality:sonar` refuse la branche** | L'offre gratuite n'analyse que la branche principale. |
+| **Un job est vert, mais son contrôle s'est arrêté en route** | Un bloc du script se terminait par `exit`, ce qui arrête tout le script avec succès. Ne jamais utiliser `exit` dans le script d'un job, mais `test "$status" -eq 0`. |
+| **`test:security:images` échoue sur Trivy** | Une faille grave est corrigeable : mettre à jour la dépendance ou l'image de base, sinon l'excuser dans `.trivyignore`. |
+| **`test:security:images` signale une faille du système (Alpine, nginx)** | L'image de base est en retard. Les paquets Alpine sont mis à jour chaque semaine à la construction. Pour nginx, la correction vient d'une nouvelle version de l'image de base : changer la version et l'empreinte dans `frontend/Dockerfile`. |
+| **`build:images` dépasse 6 minutes** | Le cache de construction est vide ou périmé : relancer le job (`Retry`). |
+| **`test:image` ou `container-structure-test` échoue au téléchargement** | GitHub a refusé la requête : le téléchargement est déjà retenté trois fois, relancer le job. |
 | **`lint:code` échoue sur une complexité** | Une fonction dépasse 10 (cyclomatique) ou 15 (cognitive) : la découper. Voir [Lint du code](lint-code.md). |
 | **`lint:yaml` échoue sur `new-line-at-end-of-file`** | Un fichier YAML ne se termine pas par un retour à la ligne : en ajouter un. Voir [Lint YAML](lint-yaml.md). |
-| **`integration-tests` dépasse le délai** | Le téléchargement des images est lent : relancer le job. |
-| **`performance-tests` sort avec le code 99** | Un seuil k6 est dépassé : lire le résumé et `api.log`. |
+| **`test:integration` dépasse le délai** | Le téléchargement des images est lent : relancer le job. |
+| **`test:performance` sort avec le code 99** | Un seuil k6 est dépassé : lire le résumé et `api.log`. |
 | **Un test passe en local mais échoue en pipeline** | Vérifier la version de Node (24) et que `npm ci` reproduit les dépendances. |
 
 ## Variables CI/CD

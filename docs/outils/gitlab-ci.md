@@ -52,21 +52,24 @@ rapports: "4. Rapports\net verdict" {class: boite}
 conteneur -> code -> script -> rapports
 ```
 
-**Les jobs sont indépendants.**
-Aucun job n'attend les autres, à une exception près : l'analyse de la qualité a besoin des rapports de couverture
-produits par les tests. La durée d'une pipeline est donc celle de son job le plus long, et non la somme de tous.
+**Les jobs sont indépendants, sauf deux enchaînements.**
+Aucun job n'attend les autres, à deux exceptions près : l'analyse de la qualité (`quality:sonar`) a besoin des rapports de
+couverture produits par les tests, et les images suivent une chaîne : `build:images` construit, `test:image` et
+`test:security:images` contrôlent, `publish:images` publie. La durée d'une pipeline est donc celle de sa chaîne la plus
+longue, et non la somme de tous les jobs.
 
 **Tous les contrôles tournent à chaque pipeline.**
 Aucun job n'est manuel et aucun ne dépend des fichiers modifiés : chaque commit sur la branche principale passe par la
 chaîne complète. Cela donne un résultat lisible d'un coup d'œil et ne laisse aucune image publiée sans avoir été contrôlée.
-La durée reste courte (environ 2 à 3 minutes avec le cache de construction rempli) parce que les jobs sont indépendants et
-que les couches des images sont mises en cache dans le registre. Le quota de 400 minutes mensuelles se protège en groupant
+La durée reste courte parce que les jobs sont indépendants et que les couches des images sont mises en cache dans le
+registre. Le quota de 400 minutes mensuelles se protège en groupant
 les modifications en peu de commits.
 
 **Les outils sont épinglés et vérifiés.**
-Les programmes téléchargés par les jobs le sont dans une version précise, et leur empreinte est vérifiée avant usage.
-Une pipeline qui réussit aujourd'hui donnera donc le même résultat dans six mois, et une archive modifiée sur le
-serveur d'origine serait détectée.
+Trivy et Hadolint sont lancés depuis leur image officielle, désignée par son empreinte (`@sha256:…`). Les deux programmes
+encore téléchargés, container-structure-test et k6, le sont dans une version précise, et leur somme de contrôle est
+vérifiée avant usage. Une pipeline qui réussit aujourd'hui donnera donc le même résultat dans six mois, et un outil
+modifié sur le serveur d'origine serait détecté.
 
 **Définitions**
 
@@ -74,7 +77,7 @@ serveur d'origine serait détectée.
 |---|---|
 | **Artefact** | Fichier produit par un job et conservé, par exemple un rapport de tests. |
 | **Cache** | Dossier conservé d'un job à l'autre pour éviter de retélécharger les mêmes dépendances. |
-| **Étape (stage)** | Regroupement de jobs. Le projet en utilise cinq : tests, qualité, intégration, images, performance. |
+| **Étape (stage)** | Regroupement de jobs. Le projet en utilise sept : tests, qualité, intégration, construction, images, publication, performance. |
 | **Intégration continue (CI)** | Pratique qui consiste à contrôler automatiquement le code à chaque modification. |
 | **Job** | Tâche de la pipeline, par exemple « lancer les tests de l'API ». |
 | **Pipeline** | Ensemble des jobs lancés pour une même modification. |
@@ -83,9 +86,10 @@ serveur d'origine serait détectée.
 
 ## Rôle dans le projet
 
-- Il exécute les seize jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
-  typage, Prettier), lint YAML, contrôle des Dockerfile, tests d'intégration, analyse des dépendances, analyse des images d'Istio, contrôle et publication des images, tests de
-  performance.
+- Il exécute les dix-neuf jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
+  typage, Prettier), lint YAML, lint des Dockerfile, tests d'intégration, analyse des dépendances, analyse des images
+  d'Istio, construction, contrôle (structure et failles) et publication des images, tests de performance.
+- Ses jobs suivent la forme `<famille>:<détail>` : `lint:`, `test:`, `build:`, `publish:` et `quality:`.
 - Il ne se déclenche que sur la branche principale, et lance tous les jobs à chaque pipeline, sans lancement manuel.
 - Il publie les images vérifiées dans le registre de conteneurs du projet.
 - Il publie les rapports de tests et de couverture dans l'interface de GitLab.
@@ -105,7 +109,7 @@ Le détail de chaque contrôle est décrit dans la [vue d'ensemble de la pipelin
 | **`.gitlab-ci.yml`** | Décrit les étapes, les jobs, leurs conditions et leurs rapports. |
 | **`sonar-project.properties`** | Configure l'analyse de qualité lancée par un job. |
 | **`docker-bake.hcl`** | Décrit la construction des trois images. |
-| **`.hadolint.yaml`** | Règle le niveau d'échec du contrôle des Dockerfile. |
+| **`.hadolint.yaml`** | Règle le niveau d'échec du contrôle des Dockerfile (`lint:dockerfile`). |
 | **`.yamllint.yml`** | Règle le contrôle des fichiers YAML. |
 | **`<module>/eslint.config.mjs`** | Règle ESLint de chaque module, dont les seuils de complexité. |
 | **`.trivyignore`** | Liste les failles acceptées temporairement, avec leur date d'expiration. |
@@ -118,16 +122,16 @@ Chaque contrôle de la pipeline a son équivalent sur l'ordinateur, à lancer de
 
 | Commande | Description |
 |---|---|
-| **`make test`** | Lance les tests unitaires, comme les jobs `unit-tests`. |
+| **`make test`** | Lance les tests unitaires, comme les jobs `test:unit:*`. |
 | **`make coverage`** | Lance les tests avec la couverture et ses seuils. |
-| **`make test-integration`** | Lance les tests d'intégration, Docker démarré. |
-| **`make test-perf`** | Lance le test de charge k6, comme le job `performance-tests` (Docker et k6 requis). |
+| **`make test-integration`** | Lance les tests d'intégration, comme le job `test:integration` (Docker démarré). |
+| **`make test-perf`** | Lance le test de charge k6, comme le job `test:performance` (Docker et k6 requis). |
 | **`make lint`** | Lance ESLint et le contrôle des types, comme le job `lint:code`. |
 | **`make format-check`** | Vérifie la mise en forme, comme le job `lint:code`. |
 | **`make lint-yaml`** | Contrôle les fichiers YAML, comme le job `lint:yaml`. |
-| **`make lint-docker`** | Contrôle les Dockerfile, comme le job `hadolint`. |
-| **`make image-test`** | Contrôle les images, comme le job `image-tests`. Demande container-structure-test et Trivy installés sur l'ordinateur. |
-| **`make istio-scan`** | Analyse les images d'Istio, comme le job `istio-scan`. |
+| **`make lint-docker`** | Contrôle les Dockerfile, comme le job `lint:dockerfile`. |
+| **`make image-test`** | Contrôle les images, comme les jobs `test:image` et `test:security:images`. Demande container-structure-test et Trivy installés sur l'ordinateur. |
+| **`make istio-scan`** | Analyse les images d'Istio, comme le job `test:security:istio`. |
 | **`make quality`** | Enchaîne les contrôles statiques. |
 
 !!! note "À savoir"

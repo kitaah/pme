@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Vérifie que l'API reste rapide et fiable quand plusieurs utilisateurs s'en servent en même temps |
-| **Job** | `performance-tests` |
+| **Job** | `test:performance` |
 | **Outil** | k6 1.4.0 |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 | **Seuil principal** | 95 % des dépôts d'annonce répondent en moins de 500 ms |
@@ -111,7 +111,7 @@ Le job démarre l'API réelle avec les vrais services dont elle dépend, sans Do
 | **`tests/performance/common.js`** | Fonctions partagées : connexion, dépôt et lecture des annonces. |
 | **`tests/performance/support/`**<br>**`ci-environment.cjs`** | Faux fournisseur d'identité et création du flux NATS. |
 | **`scripts/perf-ci.sh`** | Orchestre le test dans la pipeline : API, jeton, k6. |
-| **`.gitlab-ci.yml`** | Définit le job `performance-tests` et ses services. |
+| **`.gitlab-ci.yml`** | Définit le job `test:performance` et ses services. |
 
 ## Commandes essentielles
 
@@ -119,7 +119,7 @@ Le job démarre l'API réelle avec les vrais services dont elle dépend, sans Do
 
 | Commande | Description |
 |---|---|
-| **`make test-perf`** | Rejoue le job `performance-tests` : PostgreSQL et NATS jetables, API réelle, profil « ci ». |
+| **`make test-perf`** | Rejoue le job `test:performance` : PostgreSQL et NATS jetables, API réelle, profil « ci ». |
 
 Les résultats sont écrits dans `perf-results/` (`summary.json`, `api.log`). Les conteneurs sont supprimés à la fin, même si un seuil est dépassé.
 

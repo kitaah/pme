@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Vérifie que les briques fonctionnent ensemble, avec une vraie base PostgreSQL et un vrai broker NATS |
-| **Job** | `integration-tests` |
+| **Job** | `test:integration` |
 | **Outils** | Jest et Testcontainers, sur un service Docker-in-Docker |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 | **Nombre de tests** | 35 : 25 pour l'API et 10 pour le service de modération |
@@ -103,7 +103,7 @@ Ce que ces tests prouvent d'important :
 | **`moderation-service/test/support/`** | Les mêmes fichiers d'appui pour la modération. |
 | **`api/test/support/jest-setup.ts`** | Fixe un délai large pour le téléchargement des images. |
 | **`api/jest.config.js`** | Déclare le projet « integration » de Jest (même fichier pour la modération). |
-| **`.gitlab-ci.yml`** | Définit le job `integration-tests` et son service Docker. |
+| **`.gitlab-ci.yml`** | Définit le job `test:integration` et son service Docker. |
 
 ## Commandes essentielles
 

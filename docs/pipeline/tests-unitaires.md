@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Vérifie que chaque brique du code fonctionne seule, sans base de données ni broker |
-| **Jobs** | Quatre jobs, un par module : `unit-tests:common`, `unit-tests:api`, `unit-tests:moderation-service` et `unit-tests:frontend` |
+| **Jobs** | Quatre jobs, un par module : `test:unit:common`, `test:unit:api`, `test:unit:moderation-service` et `test:unit:frontend` |
 | **Outils** | Jest 30 et ts-jest pour les trois modules NestJS, Vitest 5, Testing Library et jsdom pour l'interface |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 | **Nombre de tests** | 393, avec une couverture de 100 % sur les quatre modules |
@@ -153,7 +153,7 @@ chaque service.
 | **`api/src/`** | Contient le code de l'API et ses tests `.spec.ts`. |
 | **`moderation-service/src/`** | Contient le code de la modération et ses tests `.spec.ts`. |
 | **`frontend/src/`** | Contient l'interface et ses tests `.test.ts` et `.test.tsx`. |
-| **`.gitlab-ci.yml`** | Définit les quatre jobs `unit-tests`. |
+| **`.gitlab-ci.yml`** | Définit les quatre jobs `test:unit:*`. |
 
 ## Commandes essentielles
 

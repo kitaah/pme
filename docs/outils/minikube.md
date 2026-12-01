@@ -120,7 +120,7 @@ de gravité `info` et `style` s'affichent, mais ne bloquent pas. Voici quelques 
 
 La commande `make lint-docker` lance Hadolint sur les quatre Dockerfile du projet : l'API, le service de modération,
 l'interface et la documentation. Ils passent le contrôle sans alerte : image de base versionnée, construction en
-plusieurs étapes et exécution sans droits `root`. Ce contrôle se lance sur l'ordinateur, et la pipeline GitLab le rejoue à chaque modification d'un Dockerfile
+plusieurs étapes et exécution sans droits `root`. Ce contrôle se lance sur l'ordinateur, et la pipeline GitLab le rejoue à chaque pipeline, dans le job `lint:dockerfile`
 (voir la page [Contrôle des Dockerfile](../pipeline/controle-dockerfile.md)).
 
 **Définitions**

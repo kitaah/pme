@@ -236,7 +236,7 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 | **`make test`** | Tests unitaires : Jest pour le module commun, l'API et la modération, Vitest pour l'interface. |
 | **`make test-integration`** | Tests d'intégration de l'API et de la modération, avec PostgreSQL et NATS réels dans des conteneurs jetables. Docker requis. |
 | **`make test-perf`** | Test de charge k6, profil « ci » : PostgreSQL et NATS jetables, API réelle, mêmes seuils que la pipeline. Docker et k6 requis. |
-| **`make image-test`** | Teste les trois images : structure avec container-structure-test, puis failles HIGH et CRITICAL avec Trivy. Images construites au préalable (`make image`). Nécessite container-structure-test et Trivy installés sur l'ordinateur ; sinon, le job `image-tests` de la pipeline fait le même contrôle. |
+| **`make image-test`** | Teste les trois images : structure avec container-structure-test, puis failles HIGH et CRITICAL avec Trivy. Images construites au préalable (`make image`). Nécessite container-structure-test et Trivy installés sur l'ordinateur ; sinon, les jobs `test:image` et `test:security:images` de la pipeline font le même contrôle. |
 
 ### Documentation
 

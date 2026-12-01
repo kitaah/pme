@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Mesure la qualité générale du code (bugs, failles, secrets oubliés, duplication, couverture des tests) et rend un verdict |
-| **Job** | `sonar` |
+| **Job** | `quality:sonar` |
 | **Outil** | SonarCloud, avec SonarScanner CLI 11 |
 | **Déclencheur** | Chaque pipeline, sur la branche principale, après les quatre jobs de tests unitaires |
 | **Verdict** | Quality Gate « Sonar way » : si elle est échouée, la pipeline échoue |
@@ -79,7 +79,7 @@ Mesures relevées le 11 novembre 2026, sur la branche principale (1,7 millier de
 !!! note "À savoir"
     Le 7 novembre, la Quality Gate était échouée : 58,97 % de couverture sur le nouveau code et 11,32 % de duplications.
     Les corrections faites depuis (code commun mutualisé dans `libs/common`, tests complétés jusqu'à 100 % de couverture,
-    anomalies corrigées) l'ont fait passer au vert. Le job `sonar` est désormais bloquant : si la Quality Gate
+    anomalies corrigées) l'ont fait passer au vert. Le job `quality:sonar` est désormais bloquant : si la Quality Gate
     redevient échouée, la pipeline échoue.
 
 ## Quand il se lance
@@ -96,14 +96,14 @@ Mesures relevées le 11 novembre 2026, sur la branche principale (1,7 millier de
 
 - **Logs du job** : le verdict de la Quality Gate et le lien vers le détail.
 - **Tableau de bord SonarCloud** : l'onglet « Summary » donne les conditions, l'onglet « Issues » les anomalies, et la mention « Last analysis » l'heure de la dernière analyse.
-- **Statut de la pipeline** : le job `sonar` est bloquant. Il échoue, et la pipeline avec lui, si la Quality Gate est échouée.
+- **Statut de la pipeline** : le job `quality:sonar` est bloquant. Il échoue, et la pipeline avec lui, si la Quality Gate est échouée.
 
 ## Fichiers et dossiers principaux
 
 | Fichier ou dossier | Description |
 |---|---|
 | **`sonar-project.properties`** | Configure l'analyse : sources, tests, exclusions et rapports de couverture. |
-| **`.gitlab-ci.yml`** | Définit le job `sonar`. |
+| **`.gitlab-ci.yml`** | Définit le job `quality:sonar`. |
 | **`libs/common/coverage/lcov.info`** | Rapport de couverture du module commun. |
 | **`api/coverage/lcov.info`** | Rapport de couverture de l'API, produit par les tests unitaires. |
 | **`moderation-service/coverage/lcov.info`** | Rapport de couverture de la modération. |

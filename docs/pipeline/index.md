@@ -7,8 +7,8 @@
 | **Rôle** | Vérifie automatiquement la qualité du code et des images à chaque modification de la branche principale, puis publie les images vérifiées dans le registre GitLab |
 | **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt |
 | **Déclencheur** | Chaque commit ou fusion sur la branche principale (`main`) |
-| **Durée visée** | Moins de 5 minutes par pipeline (environ 2 à 3 minutes une fois le cache de construction rempli) |
-| **Nombre de jobs** | 16 jobs, répartis en 10 familles de contrôles |
+| **Durée visée** | Moins de 5 minutes par pipeline, chaque job étant limité à 5 minutes (6 pour la construction des images) |
+| **Nombre de jobs** | 19 jobs, répartis en 13 familles |
 
 ## Description
 
@@ -26,7 +26,7 @@ procédure : les mêmes contrôles, dans les mêmes conditions, à chaque modifi
 Neuf choses : le code est bien écrit et sa complexité reste sous les seuils, les fichiers YAML sont valides, le code se
 comporte comme prévu, les services fonctionnent ensemble, les Dockerfile respectent les bonnes pratiques, les
 dépendances sont sûres, les images Docker du projet sont sûres, celles d'Istio aussi, et l'API reste rapide. Une
-dixième analyse note la qualité générale du code. Une fois les images contrôlées, elles sont publiées dans le registre de GitLab.
+dixième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
 
 **Pourquoi publier les images.**
 Cette publication apporte quatre bénéfices. Chaque image est liée à un commit précis, donc traçable. L'image déployée est
@@ -51,8 +51,10 @@ reconstruire. Enfin, la pipeline fournit un résultat prêt à déployer, ce qui
 - Elle publie les images vérifiées, prêtes à être déployées.
 - Sans elle, les contrôles dépendraient de la mémoire de chaque développeur.
 
-Les jobs n'attendent pas les uns les autres : ils démarrent ensemble. Seule l'analyse SonarCloud attend les rapports de
-couverture des tests unitaires. La durée de la pipeline est donc celle du job le plus long.
+Les jobs démarrent ensemble, sans attendre les autres, à deux exceptions près. L'analyse SonarCloud attend les rapports
+de couverture des tests unitaires. Les images suivent une chaîne : construction, puis contrôles de structure et de
+failles en parallèle, puis publication. La durée de la pipeline est donc celle de la plus longue de ces chaînes, en
+pratique celle des images.
 
 ```d2
 vars: {
@@ -85,14 +87,19 @@ jobs: "Jobs lancés ensemble" {
   dependances: "Analyse des\ndépendances" {class: boite}
   istio: "Analyse des\nimages d'Istio" {class: boite}
   integration: "Tests\nd'intégration" {class: boite}
-  images: "Tests et publication\ndes images" {class: boite}
   performance: "Tests de\nperformance" {class: boite}
 }
 
 sonar: "Analyse SonarCloud\nqualité et couverture" {class: boite}
+construction: "Construction\ndes images" {class: boite}
+controles: "Contrôles des images\nstructure et failles" {class: boite}
+publication: "Publication\ndes images" {class: boite}
 
 commit -> jobs
+commit -> construction
 jobs.unitaires -> sonar: "rapports de\ncouverture"
+construction -> controles: "images\nconstruites"
+controles -> publication: "images\ncontrôlées"
 ```
 
 ## Les jobs
@@ -101,29 +108,35 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 
 | Job | Ce qu'il contrôle |
 |---|---|
-| **`unit-tests:common`** | Les 64 tests unitaires du module commun et leur couverture. |
-| **`unit-tests:api`** | Les 132 tests unitaires de l'API. |
-| **`unit-tests:moderation-service`** | Les 50 tests unitaires du service de modération. |
-| **`unit-tests:frontend`** | Les 147 tests unitaires de l'interface. |
-| **`sonar`** | La qualité du code, la couverture et les doublons. |
+| **`test:unit:common`** | Les 64 tests unitaires du module commun et leur couverture. |
+| **`test:unit:api`** | Les 132 tests unitaires de l'API. |
+| **`test:unit:moderation-service`** | Les 50 tests unitaires du service de modération. |
+| **`test:unit:frontend`** | Les 147 tests unitaires de l'interface. |
+| **`quality:sonar`** | La qualité du code, la couverture et les doublons. |
 | **`lint:code`** | 4 jobs, un par module : ESLint (complexité cyclomatique de 10 au plus, cognitive de 15 au plus), typage `tsc` et mise en forme Prettier. |
 | **`lint:yaml`** | Les fichiers YAML : manifestes Kubernetes, tests d'images et pipeline. |
-| **`hadolint`** | Les bonnes pratiques des 4 Dockerfile du projet. |
-| **`integration-tests`** | Les 35 tests avec une vraie base et un vrai broker. |
-| **`dependency-scan`** | Les failles connues dans les dépendances, devDependencies comprises. |
-| **`istio-scan`** | Les failles connues dans les 3 images d'Istio. Le job échoue sur une faille CRITICAL corrigeable. |
-| **`image-tests`** | La structure et les vulnérabilités des 3 images, puis leur publication dans le registre. |
-| **`performance-tests`** | La rapidité de l'API sous charge. |
+| **`lint:dockerfile`** | Les bonnes pratiques des 4 Dockerfile du projet. |
+| **`test:integration`** | Les 35 tests avec une vraie base et un vrai broker. |
+| **`test:security:dependencies`** | Les failles connues dans les dépendances, devDependencies comprises. |
+| **`test:security:istio`** | Les failles connues dans les 3 images d'Istio. Le job échoue sur une faille CRITICAL corrigeable. |
+| **`build:images`** | La construction des 3 images, une seule fois, déposées dans le registre sous une étiquette de travail. |
+| **`test:image`** | La structure des 3 images : 24 contrôles. Attend `build:images`. |
+| **`test:security:images`** | Les failles connues dans les 3 images. Attend `build:images` et tourne en même temps que `test:image`. |
+| **`publish:images`** | La publication des 3 images contrôlées, avec l'étiquette définitive. Attend `test:image` et `test:security:images`. |
+| **`test:performance`** | La rapidité de l'API sous charge. |
+
+Les noms suivent la forme `<famille>:<détail>` : `lint:` pour les analyses statiques, `test:` pour les tests (unitaires,
+intégration, images, sécurité, performance), `build:` et `publish:` pour les images, `quality:` pour l'analyse SonarCloud.
 
 ## Principes de conception
 
 | Principe | Application |
 |---|---|
-| **Indépendance** | Les jobs n'ont pas de dépendance entre eux, sauf Sonar. |
-| **Économie** | Les couches des images sont mises en cache dans le registre, et les téléchargements d'outils se font en parallèle. |
-| **Reproductibilité** | Chaque outil a une version précise. Les programmes téléchargés sont vérifiés par leur somme de contrôle. |
+| **Indépendance** | Les jobs n'ont pas de dépendance entre eux, sauf Sonar et la chaîne des images. |
+| **Économie** | Les couches des images sont mises en cache dans le registre. Les images sont construites une seule fois, puis réutilisées par les contrôles et la publication. |
+| **Reproductibilité** | Chaque outil a une version précise. Trivy et Hadolint sont lancés depuis leur image officielle, désignée par son empreinte (`@sha256:…`). Les deux programmes encore téléchargés, container-structure-test et k6, sont vérifiés par leur somme de contrôle. |
 | **Traçabilité** | Les rapports sont conservés une semaine dans GitLab. |
-| **Sobriété** | Un nouveau commit annule la pipeline devenue inutile. Un job s'arrête après 5 minutes, 6 pour `image-tests`. |
+| **Sobriété** | Un nouveau commit annule la pipeline devenue inutile. Un job s'arrête après 5 minutes, 6 pour `build:images`. |
 | **Fiabilité** | Un job n'est relancé qu'en cas de panne du runner, jamais après un échec de test. |
 
 Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement.md).
@@ -140,7 +153,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Lint YAML](lint-yaml.md)** | Les règles yamllint appliquées aux fichiers YAML. |
 | **[Contrôle des Dockerfile](controle-dockerfile.md)** | Les règles Hadolint appliquées aux 4 Dockerfile. |
 | **[Analyse des dépendances](analyse-dependances.md)** | La recherche de failles dans les `package-lock.json` et dans les images d'Istio. |
-| **[Tests des images Docker](tests-images.md)** | Les 24 contrôles de structure et l'analyse Trivy. |
+| **[Tests des images Docker](tests-images.md)** | La construction des images, les 24 contrôles de structure et l'analyse Trivy. |
 | **[Publication des images](publication-images.md)** | Le dépôt des images vérifiées dans le registre GitLab. |
 | **[Tests de performance](tests-performance.md)** | Les scénarios k6 et leurs seuils. |
 | **[Analyse SonarCloud](analyse-sonarcloud.md)** | La Quality Gate et ses résultats. |
@@ -159,7 +172,7 @@ Le lint du code, la complexité, la mise en forme et le lint YAML y sont déjà.
 
 !!! note "À savoir"
     La pipeline ne trie pas les commits selon les fichiers modifiés : un commit qui ne touche que la documentation
-    lance les seize jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
+    lance les dix-neuf jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
     un seul commit reste donc la façon la plus simple d'économiser des minutes.
 
 !!! warning "Attention"

@@ -5,10 +5,10 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Dépose les trois images de l'application dans le registre privé de GitLab, uniquement après tous les contrôles |
-| **Job** | `image-tests`, dont la publication est la dernière étape |
+| **Job** | `publish:images`, qui attend `test:image` et `test:security:images` |
 | **Registre** | `registry.gitlab.com/kitaah/pme` |
 | **Étiquette** | SHA court du commit, sans étiquette `latest` |
-| **Déclencheur** | Chaque pipeline sur la branche principale, si tous les contrôles réussissent |
+| **Déclencheur** | Chaque pipeline sur la branche principale, si les deux contrôles des images réussissent |
 
 ## Description
 
@@ -18,7 +18,7 @@ La publication met à disposition les trois images de l'application dans un regi
 Sans publication, les images contrôlées disparaissent à la fin du job, et ce qui serait déployé plus tard serait une reconstruction qui pourrait différer de ce qui a été vérifié. La publication garde l'image exacte qui a passé les contrôles.
 
 **Comment elle fonctionne.**
-La publication est la dernière étape du job `image-tests`. Si un contrôle échoue, rien n'est publié. Sinon, les trois images sont étiquetées avec le SHA court du commit, puis envoyées au registre. Le détail est donné dans la rubrique « Comment ça marche ».
+La publication est un job à part, `publish:images`, qui ne démarre que si `test:image` et `test:security:images` ont réussi. Si un contrôle échoue, rien n'est publié. Sinon, les trois images déjà construites reçoivent l'étiquette définitive, le SHA court du commit, directement dans le registre. Le détail est donné dans la rubrique « Comment ça marche ».
 
 **Définitions**
 
@@ -26,6 +26,7 @@ La publication est la dernière étape du job `image-tests`. Si un contrôle éc
 |---|---|
 | **Dépôt d'images** | ensemble des versions d'une même image dans le registre. |
 | **Étiquette (tag)** | nom de version d'une image, par exemple `a1b2c3d4`. |
+| **Étiquette de travail** | étiquette `ci-<sha>` donnée à la construction, avant les contrôles. Elle ne prouve pas qu'une image est contrôlée. |
 | **Étiquette immuable** | étiquette qui désigne toujours la même image et n'est jamais réécrite. |
 | **Registre de conteneurs** | entrepôt où l'on dépose et d'où l'on télécharge les images Docker. GitLab en fournit un par projet. |
 | **SHA court** | les 8 premiers caractères de l'identifiant d'un commit. |
@@ -51,27 +52,31 @@ La publication est la dernière étape du job `image-tests`. Si un contrôle éc
 
 `<sha>` est le SHA court du commit qui a produit l'image.
 
+Les mêmes images portent aussi, dans les mêmes dépôts, l'étiquette de travail `ci-<sha>`, posée à la construction. Seule
+l'étiquette `<sha>` garantit une image contrôlée : une image qui n'a que l'étiquette `ci-<sha>` a été construite, mais n'a pas
+réussi tous les contrôles.
+
 ## Comment ça marche
 
-La publication est la **dernière étape** du job `image-tests`, après la construction, les 24 contrôles de structure
-et l'analyse Trivy.
+`publish:images` est la **dernière étape** de la chaîne des images : `build:images`, puis `test:image` (24 contrôles de
+structure) et `test:security:images` (analyse Trivy), puis la publication.
 
-1. Le job se connecte au registre dès le début : il y lit et y écrit aussi le cache de construction.
-2. Si un contrôle échoue, le job s'arrête : rien n'est publié.
-3. Sinon, et seulement sur la branche principale, il étiquette les trois images avec le SHA court du commit.
-4. Il envoie les trois images en parallèle.
+1. `build:images` construit les trois images et les dépose dans le registre avec l'étiquette de travail `ci-<sha>`.
+2. `test:image` et `test:security:images` les contrôlent. Si l'un des deux échoue, `publish:images` ne démarre pas : rien n'est publié.
+3. Sinon, et seulement sur la branche principale, `publish:images` ajoute l'étiquette `<sha>` aux trois images, avec `docker buildx imagetools create`.
 
-Les images publiées sont exactement celles qui ont été contrôlées : elles ne sont pas reconstruites.
+Cette commande ajoute l'étiquette directement dans le registre : rien n'est téléchargé, aucun Docker-in-Docker n'est
+nécessaire, et l'image publiée porte la même empreinte que l'image contrôlée. Elles ne sont donc pas reconstruites.
 
 ## Règles de publication
 
 | Règle | Valeur |
 |---|---|
 | **Branche concernée** | Branche principale uniquement. |
-| **Condition** | Tous les contrôles du job ont réussi. |
+| **Condition** | `test:image` et `test:security:images` ont réussi. |
 | **Étiquette** | SHA court du commit. Pas d'étiquette `latest`. |
 | **Identifiants** | Fournis par GitLab pour la durée du job. Aucun secret à créer. |
-| **Envoi** | Trois images en parallèle. |
+| **Envoi** | Aucun transfert : l'étiquette est ajoutée dans le registre, pour les trois images l'une après l'autre. |
 
 !!! note "À savoir"
     **Pourquoi pas `latest` ?** `latest` change à chaque envoi : on ne sait plus quelle version tourne. Une étiquette liée au commit permet de
@@ -79,14 +84,14 @@ Les images publiées sont exactement celles qui ont été contrôlées : elles n
 
 ## Quand elle a lieu
 
-La publication suit le déclenchement du job `image-tests`, qui tourne à chaque pipeline sur la branche principale.
+`publish:images` se lance à chaque pipeline sur la branche principale, une fois les deux contrôles des images réussis.
 
 Chaque commit sur cette branche, y compris un commit de documentation, produit donc trois images portant son SHA, à condition que tous les contrôles réussissent. Si un contrôle échoue, rien n'est publié et la dernière version publiée reste valable.
 
 ## Où voir le résultat
 
-- **Log du job** : les lignes `docker push` des trois images.
-- **Interface GitLab** : *Déployer* puis *Registre de conteneurs*, avec les étiquettes et leur date. Le registre contient six dépôts : `api`, `moderation` et `frontend` (les images publiées, avec le même SHA), et `cache/api`, `cache/moderation` et `cache/frontend` (le cache de construction, à conserver).
+- **Log du job `publish:images`** : une commande `imagetools create` par image.
+- **Interface GitLab** : *Déployer* puis *Registre de conteneurs*, avec les étiquettes et leur date. Le registre contient six dépôts : `api`, `moderation` et `frontend` (les images, avec les étiquettes `<sha>` et `ci-<sha>`), et `cache/api`, `cache/moderation` et `cache/frontend` (le cache de construction, à conserver).
 
 ## Récupérer une image
 
@@ -99,15 +104,15 @@ docker pull registry.gitlab.com/kitaah/pme/api:<sha>
 
 ## Limites connues
 
-- Les images s'accumulent : une règle de nettoyage du registre doit être activée dans GitLab
+- Les images s'accumulent, y compris celles qui n'ont que l'étiquette de travail `ci-<sha>` (contrôles échoués) : une règle de nettoyage du registre doit être activée dans GitLab
   (*Paramètres* > *Paquets et registres* > *Règles de nettoyage*).
 - Le déploiement dans Minikube construit encore ses images en local. Il ne télécharge pas celles du registre.
-- Le job `image-tests` doit rester sous sa limite de 6 minutes, envoi compris.
+- Le job `build:images` doit rester sous sa limite de 6 minutes, envoi des images au registre compris.
 
 !!! warning "Attention"
     Le registre contient aussi les dépôts `cache/api`, `cache/moderation` et `cache/frontend` : ce sont le cache de
     construction, pas des images à déployer. Les supprimer, par une règle de nettoyage par exemple, vide le cache : le job
-    `image-tests` dépasse alors sa limite de 6 minutes.
+    `build:images` dépasse alors sa limite de 6 minutes.
 
 !!! tip "Astuce"
     Pour retrouver l'image d'un commit, copier le SHA court de ce commit (ses 8 premiers caractères) dans la liste des

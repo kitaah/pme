@@ -5,8 +5,8 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Repère, avant toute construction, les erreurs et les mauvaises pratiques écrites dans les Dockerfile |
-| **Job** | `hadolint` |
-| **Outil** | Hadolint 2.14.0 |
+| **Job** | `lint:dockerfile` |
+| **Outil** | Hadolint 2.14.0, lancé depuis son image officielle |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 
 ## Description
@@ -28,7 +28,7 @@ Hadolint lit le texte de chaque Dockerfile sans rien construire, applique ses r�
 | **Hadolint** | linter open source spécialisé dans les Dockerfile. Il s'appuie aussi sur ShellCheck pour les commandes des instructions `RUN`. |
 | **Linter** | programme qui lit un fichier sans l'exécuter et signale les erreurs et les écarts aux bonnes pratiques. |
 | **Règle** | contrôle identifié par un code, comme `DL3006` (règle Hadolint) ou `SC2086` (règle ShellCheck). |
-| **Somme de contrôle (SHA-256)** | empreinte d'un fichier. Si elle diffère de celle attendue, le fichier a été modifié. |
+| **Empreinte (sha256)** | identifiant unique d'une image Docker, calculé à partir de son contenu. Si l'image change, l'empreinte change : l'épingler garantit que c'est toujours la même image qui est lancée. |
 
 ## Pourquoi en plus des tests des images
 
@@ -48,7 +48,7 @@ les tests des images n'interviennent qu'après une construction complète.
 | **Réglages** | Le fichier `.hadolint.yaml`, partagé avec la commande locale `make lint-docker`. |
 | **Gravités bloquantes** | `error` et `warning`. Les gravités `info` et `style` s'affichent sans bloquer. |
 | **Version de l'outil** | Hadolint 2.14.0, épinglée dans la pipeline. |
-| **Intégrité de l'outil** | Le programme téléchargé est vérifié par sa somme de contrôle avant son utilisation. |
+| **Intégrité de l'outil** | Image officielle `hadolint/hadolint`, désignée par son empreinte (sha256) : pas de téléchargement depuis GitHub, et une étiquette réécrite sur Docker Hub ne change pas l'outil utilisé. |
 
 !!! note "À savoir"
     Le fichier `.hadolint.yaml` est partagé entre la pipeline et la commande locale `make lint-docker` : les deux
@@ -60,7 +60,7 @@ les tests des images n'interviennent qu'après une construction complète.
 
 ## Où voir le résultat
 
-- **Log du job** `hadolint` : une ligne par écart, avec le fichier, la ligne, le code de la règle, sa gravité et une explication.
+- **Log du job** `lint:dockerfile` : une ligne par écart, avec le fichier, la ligne, le code de la règle, sa gravité et une explication.
 - **Statut de la pipeline** : le job échoue dès qu'un écart de gravité `warning` ou `error` subsiste.
 
 ## Corriger un écart

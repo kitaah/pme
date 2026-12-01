@@ -5,8 +5,8 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Détecte les failles de sécurité connues dans les bibliothèques du projet, y compris celles qui ne servent qu'à construire et tester l'application |
-| **Jobs** | `dependency-scan` pour les dépendances, `istio-scan` pour les images d'Istio |
-| **Outil** | Trivy 0.71.2 |
+| **Jobs** | `test:security:dependencies` pour les dépendances, `test:security:istio` pour les images d'Istio |
+| **Outil** | Trivy 0.71.2, lancé depuis son image officielle |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 
 ## Description
@@ -34,8 +34,8 @@ Trivy lit les fichiers `package-lock.json` du dépôt, compare chaque version à
 
 | Analyse | Ce qu'elle voit | Ce qu'elle ne voit pas |
 |---|---|---|
-| **[Images Docker](tests-images.md)** | Les paquets présents dans l'image livrée. | Les devDependencies, absentes de l'image. |
-| **Dépendances** | Les trois `package-lock.json`, devDependencies comprises. | Le système de l'image (Alpine, nginx). |
+| **[Images Docker](tests-images.md)** (`test:security:images`) | Les paquets présents dans l'image livrée. | Les devDependencies, absentes de l'image. |
+| **Dépendances** | Les fichiers `package-lock.json` du dépôt, devDependencies comprises. | Le système de l'image (Alpine, nginx). |
 
 Une faille dans un outil de build ne part pas en production, mais elle peut compromettre le poste d'un développeur ou
 la pipeline elle-même. Les deux analyses se complètent.
@@ -44,30 +44,30 @@ la pipeline elle-même. Les deux analyses se complètent.
 
 | Règle | Valeur |
 |---|---|
-| **Ce qui est analysé** | Les fichiers `package-lock.json` de l'API, de la modération et de l'interface. |
+| **Ce qui est analysé** | Les fichiers `package-lock.json` de la racine (API, modération et module commun) et de l'interface. |
 | **Gravités bloquantes** | HIGH et CRITICAL. |
 | **Failles sans correctif** | Ignorées : l'équipe ne peut rien y faire. |
 | **Exceptions** | Listées dans `.trivyignore`, avec une date d'expiration obligatoire. Le fichier est partagé avec l'analyse des images. |
+| **Outil** | Image officielle de Trivy, épinglée par son empreinte (`@sha256:…`) : aucun téléchargement depuis GitHub. Les trois jobs de Trivy partagent la même image. |
 | **Résultat** | Un tableau dans le log et le rapport `trivy-dependencies.json`. |
 
 Le job ne démarre pas Docker : Trivy lit directement les fichiers du dépôt. Il est donc court et peu coûteux.
 
 !!! note "À savoir"
-    Le job `dependency-scan` lit les fichiers du dépôt : il voit les dépendances Node.js, pas le système de l'image
+    Le job `test:security:dependencies` lit les fichiers du dépôt : il voit les dépendances Node.js, pas le système de l'image
     (Alpine, nginx). Cette part est couverte par les [tests des images Docker](tests-images.md).
 
 ## Quand il se lance
 
 - Sur la branche principale, à chaque pipeline, sans lancement manuel.
-- Le job `istio-scan` suit la même règle.
+- Le job `test:security:istio` suit la même règle.
 
-**Images du maillage Istio.** Le job `istio-scan` analyse les images d'Istio (plan de contrôle, agent réseau et ztunnel),
+**Images du maillage Istio.** Le job `test:security:istio` analyse les images d'Istio (plan de contrôle, agent réseau et ztunnel),
 dont deux s'exécutent avec des droits élevés sur le nœud. Ces images sont publiées par Istio et le projet ne les
 reconstruit pas : seule une nouvelle version d'Istio corrige une faille. La règle est donc différente de celle des
 dépendances. Une faille CRITICAL corrigeable fait échouer le job. Les failles HIGH sont comptées dans le log et
 conservées dans un rapport JSON par image, pour décider d'une montée de version. Le job lit la version d'Istio dans le
-`Makefile`, se lance, lui aussi, à chaque pipeline. En
-local : `make istio-scan`.
+`Makefile` et se lance, lui aussi, à chaque pipeline. En local : `make istio-scan`.
 
 !!! warning "Attention"
     Une nouvelle faille peut être publiée sans que le projet change. Le job la voit au prochain pipeline, dès que la
@@ -75,7 +75,7 @@ local : `make istio-scan`.
 
 ## Où voir le résultat
 
-- **Log du job** `dependency-scan` : un tableau des failles par fichier, avec la version qui les corrige.
+- **Log du job** `test:security:dependencies` : un tableau des failles par fichier, avec la version qui les corrige.
 - **Artefact du job** : `trivy-dependencies.json`, conservé une semaine.
 - **Statut de la pipeline** : le job échoue s'il reste une faille grave et corrigeable non justifiée.
 
@@ -89,7 +89,7 @@ Si la mise à jour est impossible tout de suite, ajouter une exception datée da
 
 !!! tip "Astuce"
     `make audit` donne en quelques secondes un premier contrôle des dépendances de production, avant l'envoi du code.
-    Il ne remplace pas le job `dependency-scan`, qui analyse aussi les devDependencies.
+    Il ne remplace pas le job `test:security:dependencies`, qui analyse aussi les devDependencies.
 
 ## Pour aller plus loin
 

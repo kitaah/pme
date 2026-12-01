@@ -32,10 +32,10 @@ La moitié de ces contrôles porte sur ce qui ne doit pas se trouver dans l'imag
 les outils de développement ou un fichier d'environnement est plus lourde, et surtout elle offre davantage de prise à
 une attaque. Rien dans la construction n'empêche ces fichiers d'y entrer : seul un contrôle explicite le signale.
 
-**Un contrôle rapide, avant l'analyse de sécurité.**
+**Un contrôle rapide, en parallèle de l'analyse de sécurité.**
 Ces vérifications prennent quelques secondes, alors que l'analyse des failles exige le téléchargement du catalogue
-public. Les contrôles de structure passent donc en premier : une image mal construite est rejetée avant que le reste
-du travail ne soit engagé.
+public. Dans la pipeline, elles forment un job à part, `test:image`, qui tourne en même temps que l'analyse de sécurité
+(`test:security:images`) : une image mal construite est signalée sans attendre la fin de l'autre analyse.
 
 ```d2
 vars: {
@@ -118,14 +118,14 @@ Les contrôles sont répartis par image :
 | **`tests/image/api.yaml`** | Décrit les contrôles de l'image de l'API. |
 | **`tests/image/moderation.yaml`** | Décrit les contrôles de l'image du service de modération. |
 | **`tests/image/frontend.yaml`** | Décrit les contrôles de l'image de l'interface. |
-| **`.gitlab-ci.yml`** | Lance ces contrôles avant l'analyse de sécurité et la publication. |
+| **`.gitlab-ci.yml`** | Lance ces contrôles dans le job `test:image`, en parallèle de l'analyse de sécurité et avant la publication. |
 | **`Makefile`** | Contient la commande de contrôle des images sur l'ordinateur. |
 
 ## Commandes essentielles
 
 À lancer dans un terminal, depuis le dossier du projet, Docker et le cluster démarrés.
 
-**Prérequis de `make image-test`.** Cette commande suppose que container-structure-test et Trivy sont installés sur l'ordinateur. Ce n'est pas obligatoire : la pipeline les télécharge elle-même, dans des versions fixées, et passe ces contrôles à chaque commit sur la branche principale.
+**Prérequis de `make image-test`.** Cette commande suppose que container-structure-test et Trivy sont installés sur l'ordinateur. Ce n'est pas obligatoire : la pipeline utilise des versions fixées de ces outils et passe ces contrôles à chaque commit sur la branche principale.
 
 | Commande | Description |
 |---|---|
@@ -135,7 +135,7 @@ Les contrôles sont répartis par image :
 
 !!! note "À savoir"
     Dans la pipeline, le programme est téléchargé depuis les publications officielles, dans une version précise, et sa
-    somme de contrôle est vérifiée avant son installation.
+    somme de contrôle est vérifiée avant son installation. Le téléchargement est retenté trois fois en cas d'échec.
 
 !!! tip "Astuce"
     Chaque contrôle porte un nom lisible, par exemple « l'application ne tourne pas en root ». En cas d'échec, le
