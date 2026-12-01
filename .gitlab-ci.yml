@@ -12,7 +12,7 @@
 stages: [test, quality, integration, build, image, publish, performance]
 
 # Pipeline limite pour l'instant a la branche principale.
-workflow:
+ci(lint): use the official Hadolint image instead of downloading the binaryworkflow:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
@@ -170,18 +170,12 @@ lint:yaml:
 lint:dockerfile:
   stage: quality
   needs: []
-  image: alpine:3.22
-  variables:
-    HADOLINT_VERSION: 2.14.0
-    HADOLINT_SHA256: 6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47
-  before_script:
-    - apk add --no-cache curl
-    # Hadolint : version epinglee et binaire verifie par sa somme de controle (SHA-256) avant installation.
-    - >-
-      curl -sSfL --retry 3 --retry-all-errors --retry-delay 5 -o /usr/local/bin/hadolint
-      "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
-    - echo "${HADOLINT_SHA256}  /usr/local/bin/hadolint" | sha256sum -c -
-    - chmod +x /usr/local/bin/hadolint
+  # Image officielle de Hadolint, epinglee par son condensat (sha256) : pas de telechargement depuis GitHub. L'entree de l'image
+  # est videe pour que GitLab lance les commandes du job dans un shell. Changer de version :
+  # `docker buildx imagetools inspect hadolint/hadolint:v<version>-alpine`, puis mettre a jour l'etiquette et le condensat.
+  image:
+    name: "hadolint/hadolint:v2.14.0-alpine@sha256:7aba693c1442eb31c0b015c129697cb3b6cb7da589d85c7562f9deb435a6657c"
+    entrypoint: [""]
   script:
     - hadolint --version
     - hadolint --config .hadolint.yaml --no-color api/Dockerfile moderation-service/Dockerfile frontend/Dockerfile docker/docs/Dockerfile
