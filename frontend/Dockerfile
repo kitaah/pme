@@ -11,7 +11,9 @@ COPY . .
 RUN npm run build
 
 # --- Etape 2 : image finale legere, sans privileges root ---
-FROM nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# Image publiee sous `nginx/` (et non plus `nginxinc/`, restee en 1.30.6 : nginx 1.30.7 corrige 6 failles signalees par Trivy).
+# nginx est installe depuis nginx.org, pas depuis Alpine : `apk upgrade` ne le met pas a jour, seule une nouvelle image de base le fait.
+FROM nginx/nginx-unprivileged:1.30.7-alpine@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
 # L'image de base est publiee avec des paquets Alpine en retard sur leurs correctifs de securite (Trivy : brotli, curl, expat,
 # musl, zlib...). Mise a jour des paquets installes, puis retour a l'utilisateur sans privileges de l'image (uid 101).
 # APK_REFRESH change chaque semaine (voir docker-bake.hcl et build:images) : sans lui, le cache de construction du registre
