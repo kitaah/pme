@@ -12,7 +12,7 @@
 stages: [test, quality, integration, build, image, publish, performance]
 
 # Pipeline limite pour l'instant a la branche principale.
-ci(lint): use the official Hadolint image instead of downloading the binaryworkflow:
+workflow:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
