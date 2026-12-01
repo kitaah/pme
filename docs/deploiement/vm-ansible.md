@@ -355,13 +355,13 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 | Commande | Ce qu'elle fait |
 |---|---|
 | **`make vm-start`** | Démarre la VM et attend qu'elle réponde en SSH. La pile remonte ensuite seule |
-| **`make vm-stop`** | Arrête proprement la VM |
+| **`make vm-stop`** | Arrête proprement la VM et attend qu'elle soit réellement arrêtée (message « VM pme-vm arrêtée ») |
 | **`make vm-ip`** | Affiche l'adresse de la VM, demandée à libvirt |
 | **`make vm-inventaire`** | Écrit cette adresse dans `ansible/inventaire.ini` (fichier généré, non versionné). `make vm-deploy` le fait lui-même |
 | **`make vm-status`** | Affiche l'état de la VM, son adresse et les pods de l'application |
 | **`make vm-ssh`** | Ouvre une session SSH sur la VM |
 | **`make vm-deploy`** | Lance le playbook (partie 3, étape 2). Demande le mot de passe Vault. |
-| **`make vm-tunnel`** | Ouvre le tunnel SSH des ports 80 et 443 (partie 4, étape 2). Refuse de démarrer si ces ports sont déjà pris |
+| **`make vm-tunnel`** | Ouvre le tunnel SSH des ports 80 et 443 (partie 4, étape 2). Refuse de démarrer si ces ports sont déjà pris, et avertit si les pods ne sont pas encore prêts |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM. À lancer en cas de `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM. À lancer en cas de `CertificateExpired` ou de pods en erreur après une pause de la VM |
 
@@ -602,6 +602,7 @@ sudo ssh -N -i ~/.ssh/id_ed25519_deploy -L 80:127.0.0.1:80 -L 443:127.0.0.1:443 
 |---|---|
 | `sudo` | Les ports 80 et 443 sont privilégiés : seul `root` peut les ouvrir |
 | `-N` | Ne lance aucune commande sur la VM : le tunnel seul |
+| `-o ExitOnForwardFailure=yes` | Arrête la commande avec une erreur si un port ne peut pas être ouvert (ajouté par `make vm-tunnel`) |
 | `-i ~/.ssh/id_ed25519_deploy` | Clé de déploiement. Le `~` est développé par le shell **avant** `sudo` : c'est bien ta clé |
 | `-L 80:127.0.0.1:80` | Le port 80 de l'ordinateur arrive sur le port 80 de la VM |
 | `-L 443:127.0.0.1:443` | Le port 443 de l'ordinateur arrive sur le port 443 de la VM |
@@ -609,6 +610,9 @@ sudo ssh -N -i ~/.ssh/id_ed25519_deploy -L 80:127.0.0.1:80 -L 443:127.0.0.1:443 
 La première fois, SSH demande de confirmer l'empreinte de la VM pour le compte `root` : répondre `yes`. Le terminal reste
 ensuite sans rien afficher : c'est le fonctionnement normal d'un tunnel. **Le laisser ouvert** tant que le site est utilisé.
 `Ctrl+C` ferme le tunnel.
+
+Avant d'ouvrir le site, vérifier que les pods de la VM sont tous prêts (`make vm-status`) : juste après un démarrage, le navigateur
+affiche sinon une erreur de connexion. `make vm-tunnel` avertit si ce n'est pas le cas. Ensuite, recharger la page.
 
 Si la clé a une phrase de passe, `ssh` la demande dans ce terminal : l'agent SSH de ta session n'est pas transmis à `sudo`.
 

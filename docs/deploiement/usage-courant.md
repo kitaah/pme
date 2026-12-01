@@ -36,7 +36,7 @@ déploiement, pour qu'on les lance en connaissance de cause.
 | **`make vm-start`** | Démarrer la VM. Elle attend que la VM réponde en SSH, puis la pile remonte seule |
 | **`make vm-status`** | Voir l'état de la VM, son adresse et les pods de l'application |
 | **`make vm-tunnel`** | Ouvrir le site dans le navigateur (laisser le terminal ouvert, `sudo` demandé) |
-| **`make vm-stop`** | Arrêter proprement la VM en fin de séance |
+| **`make vm-stop`** | Arrêter proprement la VM en fin de séance. La commande ne rend la main qu'une fois la VM réellement arrêtée |
 | **`make vm-ssh`** | Ouvrir une session sur la VM, pour y lancer des commandes à la main |
 | **`make vm-ip`** | Afficher l'adresse de la VM, demandée à libvirt |
 | **`make vm-inventaire`** | Écrire cette adresse dans `ansible/inventaire.ini` (fait par `make vm-deploy`) |
@@ -52,7 +52,7 @@ déploiement, pour qu'on les lance en connaissance de cause.
 ```bash
 make minikube-down    # le cluster local libère les ports 80 et 443
 make vm-start         # démarre la VM, attend SSH
-make vm-status        # les pods repassent en Running en quelques minutes
+make vm-status        # attendre que les pods soient tous Running et prêts (quelques minutes)
 make vm-tunnel        # laisser ce terminal ouvert, puis ouvrir https://pme.localhost
 ```
 
@@ -61,10 +61,18 @@ Pour terminer : `Ctrl+C` dans le terminal du tunnel, puis `make vm-stop`.
 Le cluster local et la VM ne tournent pas en même temps : ils occupent tous deux les ports 80 et 443 de l'ordinateur.
 `make vm-tunnel` refuse de démarrer si ces ports sont déjà pris.
 
+**Attendre que la pile soit prête avant d'ouvrir le site.** Le tunnel peut être ouvert tout de suite, mais le site ne répond qu'une fois
+les pods prêts : sinon le navigateur affiche une erreur de connexion (`PR_END_OF_FILE_ERROR`). `make vm-tunnel` affiche un
+avertissement si le cluster ne répond pas encore ou si des pods démarrent. L'absence d'avertissement ne garantit pas que le site
+répond : vérifier avec `make vm-status`. Les anciens pods en `Completed` ou `Error`, laissés par l'arrêt de la VM, n'ont pas
+d'importance : seuls les nouveaux comptent.
+
 ### Après un redémarrage de l'ordinateur
 
 La VM reste arrêtée : lancer `make vm-start`. Le service `pme-resume` relance ensuite la pile seul. Compter quelques
-minutes, et suivre avec `make vm-status` jusqu'à ce que tous les pods soient `Running`.
+minutes, et suivre avec `make vm-status` jusqu'à ce que tous les pods soient `Running`. Juste après le démarrage, la commande peut
+afficher une erreur de connexion à Kubernetes (`connection ... refused`) suivie de « Le cluster démarre encore » : c'est normal, le
+cluster se relance. Réessayer au bout de quelques minutes.
 
 Pour que la VM démarre avec l'ordinateur (facultatif) : `virsh --connect qemu:///system autostart pme-vm`.
 
@@ -88,7 +96,7 @@ GitLab fait foi.
 | Symptôme | Commande | Détail |
 |---|---|---|
 | `502 Bad Gateway` partout | `make vm-ingress-restart` | Redémarre Traefik, qui reprend un certificat neuf |
-| `CertificateExpired`, pods en `CrashLoopBackOff`,<br/>ou site en erreur après une pause de la VM | `make vm-mesh-renew` | Renouvelle les certificats du maillage Istio, puis redémarre Traefik et les applications |
+| `CertificateExpired`, pods en `CrashLoopBackOff`, ou site en erreur après une pause de la VM | `make vm-mesh-renew` | Renouvelle les certificats du maillage Istio, puis redémarre Traefik et les applications |
 
 Ces deux commandes s'exécutent sur la VM, par SSH. Le tunnel reste ouvert et le certificat du navigateur ne change pas.
 

@@ -944,7 +944,14 @@ vm-start:
 	else echo "SSH ne repond pas encore (cle avec phrase de passe non chargee : ssh-add $(VM_KEY) ?). Reessayer avec make vm-ip"; fi
 
 vm-stop:
-	virsh --connect $(VM_CONNECT) shutdown $(VM_NAME)
+	@state=$$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME) 2>/dev/null); \
+	if [ "$$state" = "shut off" ]; then echo "La VM $(VM_NAME) est deja arretee."; exit 0; fi; \
+	virsh --connect $(VM_CONNECT) shutdown $(VM_NAME) >/dev/null || exit 1; \
+	echo "Arret en cours (fermer d'abord le tunnel avec Ctrl+C s'il est ouvert)..."; \
+	for i in $$(seq 1 60); do \
+		if [ "$$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME) 2>/dev/null)" = "shut off" ]; then echo "VM $(VM_NAME) arretee."; exit 0; fi; sleep 2; \
+	done; \
+	echo "La VM n'est pas encore arretee apres 2 minutes. Si elle reste bloquee : virsh --connect $(VM_CONNECT) destroy $(VM_NAME) (arret brutal)"; exit 1
 
 vm-ip:
 	$(VM_ADRESSE_REQUISE)
@@ -959,7 +966,10 @@ vm-inventaire:
 vm-status:
 	@echo "Etat : $$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME))"
 	@echo "Adresse : $(ADRESSE_VM)"
-	@test -n "$(ADRESSE_VM)" && ssh -i $(VM_KEY) -o ConnectTimeout=5 $(VM_USER)@$(ADRESSE_VM) 'kubectl -n $(NS) get pods' || echo "VM injoignable en SSH (arretee ou en cours de demarrage)."
+	@if [ -z "$(ADRESSE_VM)" ]; then echo "VM injoignable (arretee ?) : make vm-start"; exit 0; fi; \
+	ssh -i $(VM_KEY) -o ConnectTimeout=5 $(VM_USER)@$(ADRESSE_VM) 'kubectl -n $(NS) get pods'; rc=$$?; \
+	if [ $$rc -eq 255 ]; then echo "VM injoignable en SSH (en cours de demarrage ?)."; \
+	elif [ $$rc -ne 0 ]; then echo "Le cluster demarre encore (service pme-resume) : reessayer dans quelques minutes."; fi
 
 vm-ssh:
 	$(VM_ADRESSE_REQUISE)
@@ -973,7 +983,13 @@ vm-deploy: vm-inventaire
 vm-tunnel:
 	$(VM_ADRESSE_REQUISE)
 	@if ss -ltn 2>/dev/null | grep -qE ':(80|443)[[:space:]]'; then echo "Les ports 80 ou 443 sont deja utilises (cluster local ? make minikube-down)"; exit 1; fi
-	sudo ssh -N -i $(VM_KEY) -L 80:127.0.0.1:80 -L 443:127.0.0.1:443 $(VM_USER)@$(ADRESSE_VM)
+	@sudo -v
+	@pods=$$(ssh -i $(VM_KEY) -o ConnectTimeout=5 $(VM_USER)@$(ADRESSE_VM) 'kubectl -n $(NS) get pods --no-headers' 2>/dev/null); \
+	n=$$(printf '%s\n' "$$pods" | awk 'NF==0{next} $$3=="Completed"||$$3=="Error"{next} {split($$2,a,"/"); if($$3!="Running"||a[1]!=a[2]) n++} END{print n+0}'); \
+	echo "Tunnel vers $(ADRESSE_VM) en cours d'ouverture : le terminal reste vide tant que tout va bien. Le laisser ouvert ; Ctrl+C ferme le tunnel (avant make vm-stop)."; \
+	if [ -z "$$pods" ]; then echo "ATTENTION : le cluster ne repond pas encore. Attendre (make vm-status dans un autre terminal) avant d'ouvrir le site."; \
+	elif [ "$$n" -gt 0 ]; then echo "ATTENTION : $$n pod(s) demarrent encore. Attendre qu'ils soient prets (make vm-status dans un autre terminal) avant d'ouvrir le site."; fi
+	sudo ssh -N -o ExitOnForwardFailure=yes -i $(VM_KEY) -L 80:127.0.0.1:80 -L 443:127.0.0.1:443 $(VM_USER)@$(ADRESSE_VM)
 
 # Equivalents de `make ingress-restart` et `make mesh-renew`, lances sur la VM (c'est son cluster qui est concerne).
 vm-ingress-restart:
