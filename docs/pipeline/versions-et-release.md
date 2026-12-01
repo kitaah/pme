@@ -99,12 +99,12 @@ La spécification ne définit que `feat` et `fix`. Les autres types (`docs`, `ci
 !!! note "À savoir"
     La spécification demande que le type ne dépende pas de la casse : `Fix` vaut `fix`. semantic-release ne le respecte
     pas toujours : un essai avec `Fix(api): ...` ne produit aucune version. Les types s'écrivent donc toujours en
-    minuscules, ce que la convention de commits du projet impose déjà. Seul `BREAKING CHANGE` s'écrit en majuscules.
+    minuscules, ce que la [convention de commits](convention-commits.md) du projet impose déjà. Seul `BREAKING CHANGE` s'écrit en majuscules.
 
 !!! warning "Attention"
     Un message hors format n'est pas refusé par semantic-release : il est simplement ignoré. Un `fix` mal écrit ne produira
-    donc aucune version, sans qu'aucune alerte ne le signale. C'est pourquoi la convention de commits est vérifiée à
-    l'écriture de chaque commit et par la pipeline.
+    donc aucune version, sans qu'aucune alerte ne le signale. C'est pourquoi la [convention de commits](convention-commits.md)
+    est vérifiée à l'écriture de chaque commit et par la pipeline (job `lint:commits`).
 
 ## Les images n'ont pas d'étiquette de version
 
@@ -244,8 +244,8 @@ La première vraie version arrive avec le premier commit `fix` ou `feat` qui sui
 
 !!! tip "Astuce"
     Pour savoir quelle version produirait un commit avant de le fusionner, regarder son type : `fix` donne un correctif,
-    `feat` une version mineure. Et pour vérifier le format du message avant de l'envoyer, utiliser la convention de
-    commits du projet.
+    `feat` une version mineure. Le format du message est vérifié à chaque `git commit` : voir la
+    [convention de commits](convention-commits.md).
 
 ## Pour aller plus loin
 

@@ -8,7 +8,7 @@
 | **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt |
 | **Déclencheur** | Chaque commit ou fusion sur la branche principale (`main`) |
 | **Durée visée** | Moins de 5 minutes par pipeline, chaque job étant limité à 5 minutes (6 pour la construction des images) |
-| **Nombre de jobs** | 20 jobs, répartis en 14 familles |
+| **Nombre de jobs** | 21 jobs, répartis en 15 familles |
 
 ## Description
 
@@ -23,10 +23,10 @@ Une régression passe alors inaperçue jusqu'à ce qu'un membre la rencontre. La
 procédure : les mêmes contrôles, dans les mêmes conditions, à chaque modification.
 
 **Ce qu'elle vérifie.**
-Neuf choses : le code est bien écrit et sa complexité reste sous les seuils, les fichiers YAML sont valides, le code se
+Dix choses : les messages de commit respectent la convention, le code est bien écrit et sa complexité reste sous les seuils, les fichiers YAML sont valides, le code se
 comporte comme prévu, les services fonctionnent ensemble, les Dockerfile respectent les bonnes pratiques, les
 dépendances sont sûres, les images Docker du projet sont sûres, celles d'Istio aussi, et l'API reste rapide. Une
-dixième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
+onzième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
 
 **Pourquoi créer une version.**
 Une fois tous les contrôles réussis, un dernier job calcule le numéro de version d'après les messages de commit, pose un tag Git, crée la release GitLab et met à jour le journal des changements (`CHANGELOG.md`). Personne n'a à choisir un numéro à la main, et chaque version désigne un code qui a passé tous les contrôles. Voir la page [Versions et release](versions-et-release.md).
@@ -87,6 +87,7 @@ jobs: "Jobs lancés ensemble" {
   unitaires: "Tests unitaires\n4 jobs" {class: boite}
   lintcode: "Lint du code\n4 jobs" {class: boite}
   lintyaml: "Lint YAML" {class: boite}
+  lintcommits: "Lint des\nmessages de commit" {class: boite}
   hadolint: "Contrôle des\nDockerfile" {class: boite}
   dependances: "Analyse des\ndépendances" {class: boite}
   istio: "Analyse des\nimages d'Istio" {class: boite}
@@ -122,6 +123,7 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`lint:code`** | 4 jobs, un par module : ESLint (complexité cyclomatique de 10 au plus, cognitive de 15 au plus), typage `tsc` et mise en forme Prettier. |
 | **`lint:yaml`** | Les fichiers YAML : manifestes Kubernetes, tests d'images et pipeline. |
 | **`lint:dockerfile`** | Les bonnes pratiques des 4 Dockerfile du projet. |
+| **`lint:commits`** | Le format des messages de commit de l'envoi (Conventional Commits), indispensable au calcul de la version. |
 | **`test:integration`** | Les 35 tests avec une vraie base et un vrai broker. |
 | **`test:security:dependencies`** | Les failles connues dans les dépendances, devDependencies comprises. |
 | **`test:security:istio`** | Les failles connues dans les 3 images d'Istio. Le job échoue sur une faille CRITICAL corrigeable. |
@@ -158,6 +160,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Tests d'intégration](tests-integration.md)** | La liste des 35 tests d'intégration. |
 | **[Lint du code](lint-code.md)** | ESLint, complexité, typage et mise en forme des 4 modules. |
 | **[Lint YAML](lint-yaml.md)** | Les règles yamllint appliquées aux fichiers YAML. |
+| **[Convention de commits](convention-commits.md)** | Le format des messages de commit, ses types, ses portées, et sa vérification. |
 | **[Contrôle des Dockerfile](controle-dockerfile.md)** | Les règles Hadolint appliquées aux 4 Dockerfile. |
 | **[Analyse des dépendances](analyse-dependances.md)** | La recherche de failles dans les `package-lock.json` et dans les images d'Istio. |
 | **[Tests des images Docker](tests-images.md)** | La construction des images, les 24 contrôles de structure et l'analyse Trivy. |
@@ -180,7 +183,7 @@ Le lint du code, la complexité, la mise en forme et le lint YAML y sont déjà.
 
 !!! note "À savoir"
     La pipeline ne trie pas les commits selon les fichiers modifiés : un commit qui ne touche que la documentation
-    lance les vingt jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
+    lance les vingt et un jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
     un seul commit reste donc la façon la plus simple d'économiser des minutes.
 
 !!! warning "Attention"

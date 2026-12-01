@@ -86,8 +86,8 @@ modifié sur le serveur d'origine serait détecté.
 
 ## Rôle dans le projet
 
-- Il exécute les vingt jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
-  typage, Prettier), lint YAML, lint des Dockerfile, tests d'intégration, analyse des dépendances, analyse des images
+- Il exécute les vingt et un jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
+  typage, Prettier), lint YAML, lint des messages de commit, lint des Dockerfile, tests d'intégration, analyse des dépendances, analyse des images
   d'Istio, construction, contrôle (structure et failles) et publication des images, tests de performance, création de la version.
 - Ses jobs suivent la forme `<famille>:<détail>` : `lint:`, `test:`, `build:`, `publish:` et `quality:`. Le job `release` fait exception : il est seul de sa famille.
 - Il ne se déclenche que sur la branche principale, et lance tous les jobs à chaque pipeline, sans lancement manuel.
@@ -111,6 +111,8 @@ Le détail de chaque contrôle est décrit dans la [vue d'ensemble de la pipelin
 | **`docker-bake.hcl`** | Décrit la construction des trois images. |
 | **`.hadolint.yaml`** | Règle le niveau d'échec du contrôle des Dockerfile (`lint:dockerfile`). |
 | **`.yamllint.yml`** | Règle le contrôle des fichiers YAML. |
+| **`commitlint.config.js`** | Règle le contrôle des messages de commit (`lint:commits`), partagé avec le hook `.husky/commit-msg`. |
+| **`.releaserc.json`** | Configure le calcul de la version et la release (`release`). |
 | **`<module>/eslint.config.mjs`** | Règle ESLint de chaque module, dont les seuils de complexité. |
 | **`.trivyignore`** | Liste les failles acceptées temporairement, avec leur date d'expiration. |
 | **`scripts/perf-ci.sh`** | Enchaîne le démarrage de l'API et le test de performance. |
@@ -130,6 +132,7 @@ Chaque contrôle de la pipeline a son équivalent sur l'ordinateur, à lancer de
 | **`make format-check`** | Vérifie la mise en forme, comme le job `lint:code`. |
 | **`make lint-yaml`** | Contrôle les fichiers YAML, comme le job `lint:yaml`. |
 | **`make lint-docker`** | Contrôle les Dockerfile, comme le job `lint:dockerfile`. |
+| **`git commit`** | Vérifie le message, comme le job `lint:commits`, grâce au hook installé par `npm install`. |
 | **`make image-test`** | Contrôle les images, comme les jobs `test:image` et `test:security:images`. Demande container-structure-test et Trivy installés sur l'ordinateur. |
 | **`make istio-scan`** | Analyse les images d'Istio, comme le job `test:security:istio`. |
 | **`make quality`** | Enchaîne les contrôles statiques. |

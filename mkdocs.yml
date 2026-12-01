@@ -80,6 +80,7 @@ nav:
           - Tests d'intégration: pipeline/tests-integration.md
           - Lint du code: pipeline/lint-code.md
           - Lint YAML: pipeline/lint-yaml.md
+          - Convention de commits: pipeline/convention-commits.md
           - Contrôle des Dockerfile: pipeline/controle-dockerfile.md
           - Analyse des dépendances: pipeline/analyse-dependances.md
           - Tests des images Docker: pipeline/tests-images.md

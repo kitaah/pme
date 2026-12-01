@@ -125,6 +125,7 @@ chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans 
 | **`build:images` dépasse 6 minutes** | Le cache de construction est vide ou périmé : relancer le job (`Retry`). |
 | **`test:image` ou `container-structure-test` échoue au téléchargement** | GitHub a refusé la requête : le téléchargement est déjà retenté trois fois, relancer le job. |
 | **`lint:code` échoue sur une complexité** | Une fonction dépasse 10 (cyclomatique) ou 15 (cognitive) : la découper. Voir [Lint du code](lint-code.md). |
+| **`lint:commits` échoue** | Un message de commit de l'envoi est hors format : lire la règle citée dans le log. Voir [Convention de commits](convention-commits.md). |
 | **`lint:yaml` échoue sur `new-line-at-end-of-file`** | Un fichier YAML ne se termine pas par un retour à la ligne : en ajouter un. Voir [Lint YAML](lint-yaml.md). |
 | **`test:integration` dépasse le délai** | Le téléchargement des images est lent : relancer le job. |
 | **`test:performance` sort avec le code 99** | Un seuil k6 est dépassé : lire le résumé et `api.log`. |
