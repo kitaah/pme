@@ -1,5 +1,6 @@
 # Chaine CI/CD (GitLab CI). Convention de nommage : <famille>:<detail>.
-#   lint:*   lint du code (ESLint, complexite cyclomatique et cognitive, typage tsc, formatage Prettier), YAML (yamllint), Dockerfile (Hadolint)
+#   lint:*   lint du code (ESLint, complexite cyclomatique et cognitive, typage tsc, formatage Prettier), YAML (yamllint), Dockerfile (Hadolint),
+#            messages de commit (commitlint, Conventional Commits)
 #   test:*   tests unitaires (api, moderation-service, libs/common, frontend), d'integration, de performance,
 #            des images Docker (test:image : structure) et de securite (test:security:* : Trivy sur les dependances,
 #            les images d'Istio et les images du projet)
@@ -35,6 +36,8 @@ variables:
   FF_USE_FASTZIP: "true"
   CACHE_COMPRESSION_LEVEL: fastest
   ARTIFACT_COMPRESSION_LEVEL: fastest
+  # Hook Git de husky (verification des messages de commit sur l'ordinateur) : inutile en CI, ou `npm ci` l'installerait.
+  HUSKY: "0"
 
 # ---------- Tests unitaires : un job par module, execute en parallele ----------
 # Chaque job publie son rapport de tests (onglet « Tests » de la MR) et sa couverture (lignes couvertes dans le diff de la MR).
@@ -181,6 +184,36 @@ lint:dockerfile:
   script:
     - hadolint --version
     - hadolint --config .hadolint.yaml --no-color api/Dockerfile moderation-service/Dockerfile frontend/Dockerfile docker/docs/Dockerfile
+
+# ---------- Lint des messages de commit : Conventional Commits (commitlint) ----------
+# Meme regles que le hook .husky/commit-msg (commitlint.config.js) : la pipeline refait la verification, elle ne depend pas
+# de l'ordinateur de chacun (hook absent, `git commit --no-verify`, commit fait dans l'interface de GitLab).
+# Indispensable a la release : semantic-release ignore sans erreur un message hors format.
+# Commits verifies : tous ceux du push (de CI_COMMIT_BEFORE_SHA au commit de la pipeline). Pipeline lancee a la main
+# ou premier push d'une branche (CI_COMMIT_BEFORE_SHA vide ou a zero) : le dernier commit seulement.
+lint:commits:
+  stage: quality
+  needs: []
+  # node:24 et non alpine : commitlint lit l'historique avec git.
+  image: node:24
+  variables:
+    GIT_DEPTH: "0" # historique complet : le premier commit du push peut etre ancien
+    COMMITLINT_VERSION: 21.3.0 # meme version que les devDependencies du package.json racine
+  cache:
+    key: commitlint-npm
+    paths: [.npm]
+  before_script:
+    # Seulement commitlint et ses regles, hors du depot : pas d'installation du monorepo.
+    - npm install --prefix /tmp/commitlint --no-save --no-package-lock "@commitlint/cli@${COMMITLINT_VERSION}" "@commitlint/config-conventional@${COMMITLINT_VERSION}"
+    - export PATH="/tmp/commitlint/node_modules/.bin:$PATH"
+  script:
+    - commitlint --version
+    - |
+      if [ -n "$CI_COMMIT_BEFORE_SHA" ] && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+        commitlint --verbose --from "$CI_COMMIT_BEFORE_SHA" --to "$CI_COMMIT_SHA"
+      else
+        commitlint --verbose --last
+      fi
 
 # ---------- Analyse des dependances : failles connues dans les fichiers package-lock.json (Trivy) ----------
 # Complete l'analyse des images : celle-ci ne voit que les paquets de production, alors que cette analyse lit aussi les
@@ -472,8 +505,9 @@ test:performance:
 # fix -> correctif, feat -> version mineure, BREAKING CHANGE ou « ! » -> version majeure. Aucun de ces types, aucune release.
 # Dernier stage, sans « needs » : le job attend la reussite de TOUS les autres jobs (tests, analyses, publication des images).
 # Les images ne portent pas d'etiquette de version : elles gardent le SHA court du commit, que le tag Git designe aussi.
-# Prerequis : variable CI/CD GITLAB_TOKEN (jeton d'acces de projet, droits api et write_repository, protegee et masquee).
-# Le commit du changelog contient « [skip ci] » : il ne relance pas de pipeline. Configuration des plugins : ..releaserc.json.
+# Prerequis : variable CI/CD GITLAB_TOKEN (jeton d'acces personnel Legacy, droits api et write_repository,
+# protegee et masquee ; le jeton d'acces de projet demande un abonnement payant sur GitLab.com).
+# Le commit du changelog contient « [skip ci] » : il ne relance pas de pipeline. Configuration des plugins : .releaserc.json.
 # Premier essai sans rien publier : lancer le pipeline a la main sur la branche principale avec RELEASE_DRY_RUN = true.
 release:
   stage: release

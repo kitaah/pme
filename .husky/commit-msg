@@ -1,0 +1,2 @@
+# Verifie le message de commit (Conventional Commits, regles dans commitlint.config.js).
+npx --no -- commitlint --edit "$1"
