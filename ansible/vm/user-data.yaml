@@ -1,0 +1,14 @@
+#cloud-config
+# Premier démarrage de la VM pme-vm : compte de déploiement et agent invité.
+# Remplacer ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII97E/Qtck4ZdqfN90dp6ND0H1pj5C8aRTQvuyi67X46 deploy@pme-vm par le contenu de ~/.ssh/id_ed25519_deploy.pub (une seule ligne, sans guillemets).
+hostname: pme-vm
+users:
+  - name: deploy
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII97E/Qtck4ZdqfN90dp6ND0H1pj5C8aRTQvuyi67X46 deploy@pme-vm
+packages: [qemu-guest-agent]
+runcmd:
+  - systemctl start qemu-guest-agent
