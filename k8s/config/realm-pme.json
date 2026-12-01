@@ -22,6 +22,18 @@
   "roles": {
     "realm": [
       {
+        "name": "offline_access",
+        "description": "Acces hors ligne (role standard de Keycloak)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "name": "uma_authorization",
+        "description": "Autorisations UMA (role standard de Keycloak)",
+        "composite": false,
+        "clientRole": false
+      },
+      {
         "name": "membre",
         "description": "Membre de la communauté : peut proposer des annonces de troc"
       },
