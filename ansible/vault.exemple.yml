@@ -1,0 +1,16 @@
+---
+# Modèle des secrets (valeurs de démonstration : « pme »). Copier en group_vars/all/vault.yml, remplacer les deux
+# premières lignes (jeton de déploiement GitLab), puis chiffrer :
+#   cp vault.exemple.yml group_vars/all/vault.yml
+#   ansible-vault encrypt group_vars/all/vault.yml
+vault_gitlab_deploy_user: gitlab+deploy-token-000000
+vault_gitlab_deploy_token: A_REMPLACER
+
+vault_postgres_user: pme
+vault_postgres_password: pme
+vault_nats_user: pme
+vault_nats_password: pme
+vault_keycloak_admin: pme
+vault_keycloak_admin_password: pme
+vault_grafana_admin: pme
+vault_grafana_admin_password: pme

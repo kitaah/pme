@@ -1,0 +1,17 @@
+[Unit]
+Description=Relance de la pile petite-maison après un redémarrage
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User={{ deploy_user }}
+WorkingDirectory={{ repo_path }}
+Environment=HOME=/home/{{ deploy_user }}
+ExecStart=/usr/bin/make resume
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

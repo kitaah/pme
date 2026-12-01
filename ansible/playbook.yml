@@ -1,0 +1,8 @@
+---
+- name: Déployer la pile petite-maison sur la VM
+  hosts: pme
+  roles:
+    - role: base
+      become: true
+    - role: application
+    - role: verification

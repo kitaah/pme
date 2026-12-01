@@ -28,6 +28,7 @@ theme:
 # "Commandes make" liste toutes les commandes du Makefile (page de reference, a tenir a jour avec lui).
 # "Outils" regroupe une fiche par outil du projet (voir outils/modele-fiche.md).
 # "Pipeline CI/CD" explique les contrôles automatiques : exigences, fonctionnement et une page par famille de tests.
+# "Deploiement" decrit le deploiement de la pile sur une machine virtuelle avec Ansible.
 # "Securite" recense les mesures de securite du projet, une page par couche (identite, chiffrement, secrets, conteneurs, application).
 nav:
   - Accueil: index.md
@@ -38,6 +39,7 @@ nav:
   - Outils:
       - Adminer: outils/adminer.md
       - Alloy: outils/alloy.md
+      - Ansible: outils/ansible.md
       - Calico: outils/calico.md
       - cert-manager: outils/cert-manager.md
       - container-structure-test: outils/container-structure-test.md
@@ -88,6 +90,9 @@ nav:
           - Tests de performance: pipeline/tests-performance.md
           - Analyse SonarCloud: pipeline/analyse-sonarcloud.md
       - Versions et release: pipeline/versions-et-release.md
+  - Déploiement:
+      - VM et Ansible: deploiement/vm-ansible.md
+      - Usage courant de la VM: deploiement/usage-courant.md
   - Sécurité:
       - Vue d'ensemble: securite/index.md
       - Authentification: securite/authentification.md

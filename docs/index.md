@@ -19,6 +19,7 @@ Les pages suivent l'ordre du menu.
 | **[Commandes make](commandes-make.md)** | Les outils à installer, la marche à suivre pour initialiser le projet, puis toutes les commandes du `Makefile`, par thème, avec leur description et leurs variables. |
 | **[Outils](outils/mkdocs.md)** | Une fiche par outil du projet, toutes construites sur le même modèle. |
 | **[Pipeline CI/CD](pipeline/index.md)** | Les contrôles automatiques de qualité : tests, images Docker, performance, analyse du code, puis la création automatique des versions. |
+| **[Déploiement](deploiement/vm-ansible.md)** | Le déploiement de la plateforme sur une machine virtuelle avec Ansible. |
 | **[Sécurité](securite/index.md)** | Les mesures de sécurité de la plateforme, couche par couche, et leurs limites. |
 | **[Contribuer](outils/modele-fiche.md)** | Le modèle à suivre pour documenter un nouvel outil. |
 
@@ -36,4 +37,5 @@ Les pages suivent l'ordre du menu.
 | **Secrets et certificats** | Sealed Secrets, cert-manager |
 | **Observabilité** | Prometheus, Grafana, Loki, Alloy |
 | **Intégration continue** | GitLab CI/CD|
+| **Déploiement** | Ansible, sur une VM KVM |
 | **Qualité** | 393 tests unitaires, 35 d'intégration, couverture 100 %, Quality Gate SonarCloud |

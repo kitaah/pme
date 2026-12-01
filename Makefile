@@ -12,7 +12,8 @@
         queues db-listings db-moderation \
         demo-stop-moderation demo-start-moderation demo-kill-api \
         app keycloak nats adminer prometheus grafana alloy \
-        docs-serve docs-check docs-image docs-run docs-stop scripts-perms
+        docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
+        vm-help vm-start vm-stop vm-ip vm-status vm-ssh vm-deploy vm-tunnel vm-ingress-restart vm-mesh-renew
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
 # fixe dans k8s/kustomization.yaml (voir la documentation, page Architecture).
@@ -150,6 +151,8 @@ help:
 	@echo "    make docs-image               - Image pme-docs:dev (site statique, nginx non-root)"
 	@echo "    make docs-run                 - Sert l'image : http://localhost:$(DOCS_IMAGE_PORT) (ouvre le navigateur)"
 	@echo "    make docs-stop                - Arrete l'apercu et le site servis par docs-serve et docs-run"
+	@echo ""
+	@echo "  Machine virtuelle et Ansible : make vm-help"
 	@echo ""
 	@echo "  Ouvrir : make app | keycloak | nats | adminer | prometheus | grafana | alloy"
 
@@ -894,3 +897,79 @@ grafana:
 
 alloy:
 	@xdg-open "$(ALLOY_URL)" 2>/dev/null || open "$(ALLOY_URL)" 2>/dev/null || echo "Ouvrir : $(ALLOY_URL)"
+
+# ---- Machine virtuelle de deploiement : commandes courantes ----
+# La creation de la VM, la reinitialisation et la suppression restent decrites dans docs/deploiement/vm-ansible.md
+# (operations rares, a faire en connaissance de cause).
+# L'adresse de la VM (ADRESSE_VM) vient de ansible/inventaire.ini : une seule source a tenir a jour. Sans inventaire, l'adresse
+# d'exemple ci-dessous est utilisee ; on peut aussi la donner a la volee : make vm-ssh ADRESSE_VM=192.168.122.100
+
+
+VM_NAME ?= pme-vm
+VM_USER ?= deploy
+VM_KEY ?= $(HOME)/.ssh/id_ed25519_deploy
+VM_CONNECT ?= qemu:///system
+# Dossier du depot SUR LA VM (pas sur l'ordinateur) : fixe par repo_path dans ansible/group_vars/all/vars.yml, relatif a /home/deploy.
+VM_REPO ?= petite-maison-poc
+ADRESSE_VM ?= $(or $(shell sed -n 's/.*ansible_host=\([0-9.]*\).*/\1/p' ansible/inventaire.ini 2>/dev/null),192.168.122.100)
+
+vm-help:
+	@echo "Machine virtuelle ($(VM_NAME)) :"
+	@echo "  make vm-start                 - Demarre la VM et attend qu'elle reponde en SSH (la pile remonte seule : service pme-resume)"
+	@echo "  make vm-stop                  - Arrete proprement la VM"
+	@echo "  make vm-ip                    - Affiche l'adresse reelle de la VM (a recopier dans ansible/inventaire.ini si elle a change)"
+	@echo "  make vm-status                - Etat de la VM, adresse et pods de l'application"
+	@echo "  make vm-ssh                   - Ouvre une session SSH sur la VM"
+	@echo "  make vm-deploy                - Deploie ou met a jour la plateforme sur la VM avec Ansible (mot de passe Vault demande)"
+	@echo "  make vm-tunnel                - Ouvre le tunnel SSH vers la VM : ports 80 et 443 de l'ordinateur (laisser ouvert, mot de passe demande)"
+	@echo "  make vm-ingress-restart       - Redemarre Traefik sur la VM : a lancer en cas de 502 Bad Gateway partout"
+	@echo "  make vm-mesh-renew            - Renouvelle les certificats du maillage Istio sur la VM : a lancer en cas de CertificateExpired"
+
+vm-start:
+	@state=$$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME) 2>/dev/null); \
+	case "$$state" in \
+		running) echo "La VM $(VM_NAME) tourne deja.";; \
+		"") echo "VM $(VM_NAME) introuvable : voir docs/deploiement/vm-ansible.md (creation de la VM)"; exit 1;; \
+		*) virsh --connect $(VM_CONNECT) start $(VM_NAME);; \
+	esac; \
+	echo "Attente de SSH sur $(ADRESSE_VM)..."; \
+	ok=""; \
+	for i in $$(seq 1 40); do \
+		if ssh -i $(VM_KEY) -o ConnectTimeout=3 -o BatchMode=yes $(VM_USER)@$(ADRESSE_VM) true 2>/dev/null; then ok=1; break; fi; sleep 3; \
+	done; \
+	if [ -n "$$ok" ]; then echo "VM prete. La pile redemarre seule (service pme-resume) : compter quelques minutes, suivre avec make vm-status"; \
+	else echo "SSH ne repond pas encore (cle avec phrase de passe non chargee : ssh-add $(VM_KEY) ; ou adresse differente dans ansible/inventaire.ini)"; fi
+
+vm-stop:
+	virsh --connect $(VM_CONNECT) shutdown $(VM_NAME)
+
+vm-status:
+	@echo "Etat : $$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME))"
+	@echo "Adresse (inventaire) : $(ADRESSE_VM)"
+	@ssh -i $(VM_KEY) -o ConnectTimeout=5 $(VM_USER)@$(ADRESSE_VM) 'kubectl -n $(NS) get pods' || echo "VM injoignable en SSH (arretee ou en cours de demarrage)."
+
+vm-ssh:
+	@ssh -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM)
+
+vm-deploy:
+	cd ansible && ansible-playbook playbook.yml --ask-vault-pass
+
+# Meme principe que `make tunnel`, mais vers la VM : les navigateurs envoient les noms .localhost vers l'ordinateur, il faut donc
+# y faire arriver les ports 80 et 443. Ports privilegies, d'ou sudo. Le cluster local doit etre arrete (make minikube-down).
+vm-tunnel:
+	@if ss -ltn 2>/dev/null | grep -qE ':(80|443)[[:space:]]'; then echo "Les ports 80 ou 443 sont deja utilises (cluster local ? make minikube-down)"; exit 1; fi
+	sudo ssh -N -i $(VM_KEY) -L 80:127.0.0.1:80 -L 443:127.0.0.1:443 $(VM_USER)@$(ADRESSE_VM)
+
+# Equivalents de `make ingress-restart` et `make mesh-renew`, lances sur la VM (c'est son cluster qui est concerne).
+vm-ingress-restart:
+	@ssh -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make ingress-restart'
+
+vm-mesh-renew:
+	@ssh -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make mesh-renew'
+
+# Adresse attribuee par libvirt a la VM demarree : c'est celle a mettre dans ansible/inventaire.ini.
+vm-ip:
+	@ip=$$(virsh --connect $(VM_CONNECT) domifaddr $(VM_NAME) 2>/dev/null | awk '/ipv4/ {split($$4,a,"/"); print a[1]}'); \
+	if [ -z "$$ip" ]; then echo "Pas d'adresse : la VM est arretee ou vient de demarrer (make vm-start, puis reessayer)"; exit 1; fi; \
+	echo "Adresse de la VM : $$ip"; \
+	if [ "$$ip" != "$(ADRESSE_VM)" ]; then echo "Differente de celle utilisee ($(ADRESSE_VM)) : mettre $$ip dans ansible/inventaire.ini"; fi
