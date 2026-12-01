@@ -86,6 +86,7 @@ nav:
           - Publication des images: pipeline/publication-images.md
           - Tests de performance: pipeline/tests-performance.md
           - Analyse SonarCloud: pipeline/analyse-sonarcloud.md
+      - Versions et release: pipeline/versions-et-release.md
   - Sécurité:
       - Vue d'ensemble: securite/index.md
       - Authentification: securite/authentification.md

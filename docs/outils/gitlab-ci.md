@@ -77,7 +77,7 @@ modifié sur le serveur d'origine serait détecté.
 |---|---|
 | **Artefact** | Fichier produit par un job et conservé, par exemple un rapport de tests. |
 | **Cache** | Dossier conservé d'un job à l'autre pour éviter de retélécharger les mêmes dépendances. |
-| **Étape (stage)** | Regroupement de jobs. Le projet en utilise sept : tests, qualité, intégration, construction, images, publication, performance. |
+| **Étape (stage)** | Regroupement de jobs. Le projet en utilise huit : tests, qualité, intégration, construction, images, publication, performance, release. |
 | **Intégration continue (CI)** | Pratique qui consiste à contrôler automatiquement le code à chaque modification. |
 | **Job** | Tâche de la pipeline, par exemple « lancer les tests de l'API ». |
 | **Pipeline** | Ensemble des jobs lancés pour une même modification. |
@@ -86,10 +86,10 @@ modifié sur le serveur d'origine serait détecté.
 
 ## Rôle dans le projet
 
-- Il exécute les dix-neuf jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
+- Il exécute les vingt jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
   typage, Prettier), lint YAML, lint des Dockerfile, tests d'intégration, analyse des dépendances, analyse des images
-  d'Istio, construction, contrôle (structure et failles) et publication des images, tests de performance.
-- Ses jobs suivent la forme `<famille>:<détail>` : `lint:`, `test:`, `build:`, `publish:` et `quality:`.
+  d'Istio, construction, contrôle (structure et failles) et publication des images, tests de performance, création de la version.
+- Ses jobs suivent la forme `<famille>:<détail>` : `lint:`, `test:`, `build:`, `publish:` et `quality:`. Le job `release` fait exception : il est seul de sa famille.
 - Il ne se déclenche que sur la branche principale, et lance tous les jobs à chaque pipeline, sans lancement manuel.
 - Il publie les images vérifiées dans le registre de conteneurs du projet.
 - Il publie les rapports de tests et de couverture dans l'interface de GitLab.

@@ -47,7 +47,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 !!! note "À savoir"
     Les jobs n'attendent pas les uns les autres, sauf `quality:sonar`, qui attend les rapports de couverture des tests
     unitaires, et la chaîne des images : `build:images`, puis `test:image` et `test:security:images`, puis
-    `publish:images`. La durée d'une pipeline est donc celle de sa chaîne la plus longue, celle des images.
+    `publish:images`. Le job `release` attend, lui, tous les autres. La durée d'une pipeline est donc celle de sa chaîne la plus longue, celle des images, plus celle du job `release`.
 
 ## Optimisations
 
@@ -56,7 +56,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 | **Jobs indépendants** | Les jobs démarrent ensemble, sauf Sonar et la chaîne des images. La durée est celle de la chaîne la plus longue. |
 | **Cache des paquets npm** | Un cache partagé par le module commun, l'API et la modération (un seul `npm ci` à la racine), un autre pour l'interface. Ils sont renouvelés quand `package-lock.json` change. |
 | **Lint en parallèle** | Le lint du code tourne en 4 jobs (un par module) et le lint YAML en 1 job, tous indépendants. Les 4 jobs du lint du code partagent un cache npm. |
-| **Clonage minimal** | Seul le dernier commit est récupéré. Sonar récupère tout l'historique. |
+| **Clonage minimal** | Seul le dernier commit est récupéré. Sonar et `release` récupèrent tout l'historique. |
 | **Artefacts légers** | Seul le fichier de couverture utile est conservé, pas le rapport HTML. |
 | **Compression rapide** | Les archives de cache et d'artefacts se compressent vite plutôt que petit. |
 | **Un seul Docker pour l'intégration** | L'API et la modération partagent un démarrage de Docker-in-Docker. |
@@ -128,6 +128,7 @@ chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans 
 | **`lint:yaml` échoue sur `new-line-at-end-of-file`** | Un fichier YAML ne se termine pas par un retour à la ligne : en ajouter un. Voir [Lint YAML](lint-yaml.md). |
 | **`test:integration` dépasse le délai** | Le téléchargement des images est lent : relancer le job. |
 | **`test:performance` sort avec le code 99** | Un seuil k6 est dépassé : lire le résumé et `api.log`. |
+| **`release` échoue sur `EINVALIDGITLABTOKEN` ou `EGITNOPERMISSION`** | Le jeton `GITLAB_TOKEN` est absent, expiré ou n'a pas le droit de pousser sur la branche principale. Voir [Versions et release](versions-et-release.md). |
 | **Un test passe en local mais échoue en pipeline** | Vérifier la version de Node (24) et que `npm ci` reproduit les dépendances. |
 
 ## Variables CI/CD
@@ -136,6 +137,8 @@ chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans 
 |---|---|
 | **`SONAR_TOKEN`** | Jeton d'accès à SonarCloud. Elle est masquée dans les logs. |
 | **`SONAR_HOST_URL`** | Adresse de SonarCloud : `https://sonarcloud.io`. |
+| **`GITLAB_TOKEN`** | Jeton d'accès personnel (*Legacy*) utilisé par le job `release` (droits `api` et `write_repository`) pour pousser le tag et `CHANGELOG.md`, et créer la release. Protégée et masquée. Il expire : noter sa date de renouvellement. Voir [Versions et release](versions-et-release.md). |
+| **`RELEASE_DRY_RUN`** | Facultative. À `true` dans une pipeline lancée à la main, le job `release` calcule la version sans rien créer. |
 
 ## Pour aller plus loin
 

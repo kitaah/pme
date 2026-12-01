@@ -4,11 +4,11 @@
 
 | Information | Détail |
 |---|---|
-| **Rôle** | Vérifie automatiquement la qualité du code et des images à chaque modification de la branche principale, puis publie les images vérifiées dans le registre GitLab |
+| **Rôle** | Vérifie automatiquement la qualité du code et des images à chaque modification de la branche principale, publie les images vérifiées dans le registre GitLab, puis crée la version du projet |
 | **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt |
 | **Déclencheur** | Chaque commit ou fusion sur la branche principale (`main`) |
 | **Durée visée** | Moins de 5 minutes par pipeline, chaque job étant limité à 5 minutes (6 pour la construction des images) |
-| **Nombre de jobs** | 19 jobs, répartis en 13 familles |
+| **Nombre de jobs** | 20 jobs, répartis en 14 familles |
 
 ## Description
 
@@ -27,6 +27,9 @@ Neuf choses : le code est bien écrit et sa complexité reste sous les seuils, l
 comporte comme prévu, les services fonctionnent ensemble, les Dockerfile respectent les bonnes pratiques, les
 dépendances sont sûres, les images Docker du projet sont sûres, celles d'Istio aussi, et l'API reste rapide. Une
 dixième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
+
+**Pourquoi créer une version.**
+Une fois tous les contrôles réussis, un dernier job calcule le numéro de version d'après les messages de commit, pose un tag Git, crée la release GitLab et met à jour le journal des changements (`CHANGELOG.md`). Personne n'a à choisir un numéro à la main, et chaque version désigne un code qui a passé tous les contrôles. Voir la page [Versions et release](versions-et-release.md).
 
 **Pourquoi publier les images.**
 Cette publication apporte quatre bénéfices. Chaque image est liée à un commit précis, donc traçable. L'image déployée est
@@ -49,12 +52,13 @@ reconstruire. Enfin, la pipeline fournit un résultat prêt à déployer, ce qui
 - Elle empêche une régression d'arriver sur la branche principale sans que l'équipe la voie.
 - Elle garde une trace de chaque contrôle : rapports de tests, couverture, analyse des vulnérabilités.
 - Elle publie les images vérifiées, prêtes à être déployées.
+- Elle crée la version du projet (tag, release et journal des changements) quand tous les contrôles ont réussi.
 - Sans elle, les contrôles dépendraient de la mémoire de chaque développeur.
 
-Les jobs démarrent ensemble, sans attendre les autres, à deux exceptions près. L'analyse SonarCloud attend les rapports
+Les jobs démarrent ensemble, sans attendre les autres, à trois exceptions près. L'analyse SonarCloud attend les rapports
 de couverture des tests unitaires. Les images suivent une chaîne : construction, puis contrôles de structure et de
-failles en parallèle, puis publication. La durée de la pipeline est donc celle de la plus longue de ces chaînes, en
-pratique celle des images.
+failles en parallèle, puis publication. Enfin, le job `release` attend que tous les autres aient réussi. La durée de la
+pipeline est donc celle de la plus longue de ces chaînes, en pratique celle des images, plus celle du job `release`.
 
 ```d2
 vars: {
@@ -94,12 +98,14 @@ sonar: "Analyse SonarCloud\nqualité et couverture" {class: boite}
 construction: "Construction\ndes images" {class: boite}
 controles: "Contrôles des images\nstructure et failles" {class: boite}
 publication: "Publication\ndes images" {class: boite}
+release: "Release\nversion et tag" {class: boite}
 
 commit -> jobs
 commit -> construction
 jobs.unitaires -> sonar: "rapports de\ncouverture"
 construction -> controles: "images\nconstruites"
 controles -> publication: "images\ncontrôlées"
+publication -> release: "tous les jobs\nont réussi"
 ```
 
 ## Les jobs
@@ -124,15 +130,16 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`test:security:images`** | Les failles connues dans les 3 images. Attend `build:images` et tourne en même temps que `test:image`. |
 | **`publish:images`** | La publication des 3 images contrôlées, avec l'étiquette définitive. Attend `test:image` et `test:security:images`. |
 | **`test:performance`** | La rapidité de l'API sous charge. |
+| **`release`** | Le calcul de la version d'après les commits, puis le tag Git, la release GitLab et `CHANGELOG.md`. Attend tous les autres jobs. |
 
 Les noms suivent la forme `<famille>:<détail>` : `lint:` pour les analyses statiques, `test:` pour les tests (unitaires,
-intégration, images, sécurité, performance), `build:` et `publish:` pour les images, `quality:` pour l'analyse SonarCloud.
+intégration, images, sécurité, performance), `build:` et `publish:` pour les images, `quality:` pour l'analyse SonarCloud. Le job `release` n'a pas de détail : il est seul de sa famille.
 
 ## Principes de conception
 
 | Principe | Application |
 |---|---|
-| **Indépendance** | Les jobs n'ont pas de dépendance entre eux, sauf Sonar et la chaîne des images. |
+| **Indépendance** | Les jobs n'ont pas de dépendance entre eux, sauf Sonar, la chaîne des images et le job `release`, qui attend tous les autres. |
 | **Économie** | Les couches des images sont mises en cache dans le registre. Les images sont construites une seule fois, puis réutilisées par les contrôles et la publication. |
 | **Reproductibilité** | Chaque outil a une version précise. Trivy et Hadolint sont lancés depuis leur image officielle, désignée par son empreinte (`@sha256:…`). Les deux programmes encore téléchargés, container-structure-test et k6, sont vérifiés par leur somme de contrôle. |
 | **Traçabilité** | Les rapports sont conservés une semaine dans GitLab. |
@@ -157,6 +164,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Publication des images](publication-images.md)** | Le dépôt des images vérifiées dans le registre GitLab. |
 | **[Tests de performance](tests-performance.md)** | Les scénarios k6 et leurs seuils. |
 | **[Analyse SonarCloud](analyse-sonarcloud.md)** | La Quality Gate et ses résultats. |
+| **[Versions et release](versions-et-release.md)** | Le calcul de la version, le tag, la release GitLab et le journal des changements. |
 
 ## Contrôles prévus
 
@@ -172,7 +180,7 @@ Le lint du code, la complexité, la mise en forme et le lint YAML y sont déjà.
 
 !!! note "À savoir"
     La pipeline ne trie pas les commits selon les fichiers modifiés : un commit qui ne touche que la documentation
-    lance les dix-neuf jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
+    lance les vingt jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
     un seul commit reste donc la façon la plus simple d'économiser des minutes.
 
 !!! warning "Attention"
