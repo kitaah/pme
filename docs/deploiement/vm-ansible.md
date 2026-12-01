@@ -282,8 +282,7 @@ virsh --connect qemu:///system list
 - `domifaddr` affiche l'adresse de la VM, par exemple `192.168.122.100/24`. Ne pas retenir le `/24`.
 - `list` doit montrer `pme-vm` à l'état `running`.
 
-Une fois le dossier `ansible/` récupéré, `make vm-ip` donne la même information plus simplement : elle affiche l'adresse sans
-le `/24` et signale si elle diffère de celle de `ansible/inventaire.ini`.
+Une fois le dépôt récupéré, `make vm-ip` donne la même information plus simplement : elle affiche l'adresse sans le `/24`.
 
 ### Étape 9 : premier accès en SSH
 
@@ -294,12 +293,8 @@ ssh -i ~/.ssh/id_ed25519_deploy deploy@ADRESSE_VM
 !!! warning "L'adresse change d'une installation à l'autre"
     Dans toute cette page, `192.168.122.100` est un **exemple**. Le réseau de libvirt attribue l'adresse au démarrage : chaque
     personne obtient la sienne. Remplacer `ADRESSE_VM` (ici et dans les commandes suivantes) par l'adresse relevée à
-    l'étape précédente, puis **reporter cette même adresse dans `ansible/inventaire.ini`** :
-
-    ```ini
-    [pme]
-    pme-vm ansible_host=192.168.122.100
-    ```
+    l'étape précédente. Il n'y a aucun fichier à modifier : l'inventaire d'Ansible (`ansible/inventaire.ini`) est **généré** à
+    partir de l'adresse donnée par libvirt, avec `make vm-inventaire` (lancé aussi par `make vm-deploy`).
 
 À la première connexion, SSH demande de confirmer l'empreinte de la VM : répondre `yes`. Le prompt doit devenir
 `deploy@pme-vm:~$`. Vérifier la machine :
@@ -361,7 +356,8 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 |---|---|
 | **`make vm-start`** | Démarre la VM et attend qu'elle réponde en SSH. La pile remonte ensuite seule |
 | **`make vm-stop`** | Arrête proprement la VM |
-| **`make vm-ip`** | Affiche l'adresse réelle de la VM et signale si elle diffère de celle de `ansible/inventaire.ini` |
+| **`make vm-ip`** | Affiche l'adresse de la VM, demandée à libvirt |
+| **`make vm-inventaire`** | Écrit cette adresse dans `ansible/inventaire.ini` (fichier généré, non versionné). `make vm-deploy` le fait lui-même |
 | **`make vm-status`** | Affiche l'état de la VM, son adresse et les pods de l'application |
 | **`make vm-ssh`** | Ouvre une session SSH sur la VM |
 | **`make vm-deploy`** | Lance le playbook (partie 3, étape 2). Demande le mot de passe Vault. |
@@ -372,9 +368,8 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 La création de la VM, la réinitialisation des données et la suppression de la VM ne font volontairement pas partie de
 ces commandes : ce sont des opérations rares, décrites pas à pas dans cette page.
 
-L'adresse de la VM (variable `ADRESSE_VM`) est lue dans `ansible/inventaire.ini` : une seule valeur à tenir à jour. Sans
-inventaire, l'adresse d'exemple `192.168.122.100` est utilisée. Elle peut aussi être donnée à la volée :
-`make vm-ssh ADRESSE_VM=192.168.122.100`.
+L'adresse de la VM (variable `ADRESSE_VM`) n'est saisie nulle part : elle est demandée à libvirt à chaque commande. La VM doit donc
+être démarrée. L'adresse peut aussi être donnée à la volée : `make vm-ssh ADRESSE_VM=192.168.122.100`.
 
 Un usage courant d'une séance de démonstration :
 
@@ -422,7 +417,7 @@ ansible-galaxy collection list | grep community.general
 ```
 ansible/
   ansible.cfg                       réglages : inventaire, utilisateur, clé SSH
-  inventaire.ini                    adresse de la VM
+  inventaire.ini                    adresse de la VM, généré par `make vm-inventaire` (non versionné)
   playbook.yml                      ordre d'exécution : base, application, verification
   vault.exemple.yml                 modèle de secrets, pour un autre projet (annexe)
   group_vars/all/
@@ -456,7 +451,7 @@ Les tâches d'installation ne sont pas refaites si elles sont déjà réalisées
 | `ansible.cfg` | `inventory`, `remote_user`, `private_key_file` | `inventaire.ini`, `deploy`, `~/.ssh/id_ed25519_deploy` | Évite de répéter l'inventaire, l'utilisateur et la clé à chaque commande |
 | `ansible.cfg` | `host_key_checking` | `True` | Refuse une machine dont l'empreinte SSH n'a jamais été validée : se connecter une fois à la main (partie 1, étape 9) |
 | `ansible.cfg` | `ServerAliveInterval` | `30` | Garde la connexion SSH vivante pendant les longues tâches |
-| `inventaire.ini` | `ansible_host` | Adresse de la VM | À adapter (partie 1, étape 9) |
+| `inventaire.ini` | `ansible_host` | Adresse de la VM | Générée par `make vm-inventaire` : ne pas la modifier à la main |
 | `group_vars/all/vars.yml` | `repo_url` | `https://…@gitlab.com/kitaah/pme.git` | Dépôt cloné sur la VM : à adapter si le projet GitLab est différent |
 | `group_vars/all/vars.yml` | `repo_version` | `main` | Branche déployée |
 | `group_vars/all/vars.yml` | `minikube_memory`, `minikube_cpus` | `5120`, `2` | Ressources du cluster (valeurs du Makefile) |
@@ -467,9 +462,12 @@ Les tâches d'installation ne sont pas refaites si elles sont déjà réalisées
 ### Étape 3 : tester la connexion
 
 Le fichier de secrets (`group_vars/all/vault.yml`) est déjà dans le dépôt, chiffré. Le mot de passe Vault est celui du
-groupe : `pme` dans ce POC. Depuis le dossier `ansible/` :
+groupe : `pme` dans ce POC. L'inventaire, lui, n'est pas dans le dépôt : il faut le générer (la VM doit être démarrée), puis
+tester depuis le dossier `ansible/` :
 
 ```bash
+make vm-inventaire
+cd ansible
 ansible all -m ping --ask-vault-pass
 ```
 
@@ -489,7 +487,7 @@ pme-vm | SUCCESS => {
 | `Decryption failed` | Mauvais mot de passe Vault |
 | `Permission denied (publickey)` | Clé non chargée (`ssh-add ~/.ssh/id_ed25519_deploy`) ou différente de celle du `user-data` |
 | `Host key verification failed` | Première connexion jamais validée : se connecter une fois à la main (partie 1, étape 9) et répondre `yes` |
-| `Connection timed out` | VM arrêtée, ou adresse de `inventaire.ini` différente de celle de `domifaddr` (`make vm-ip` les compare) |
+| `Connection timed out` | VM arrêtée, ou adresse de `inventaire.ini` périmée : `make vm-start`, puis `make vm-inventaire` |
 
 ## Partie 3 : déployer la pile
 
@@ -539,7 +537,8 @@ Le playbook peut être relancé autant de fois que nécessaire : une tâche déj
 signalées comme `changed`.
 
 !!! tip "Raccourci"
-    `make vm-deploy` lance la même commande depuis la racine du dépôt.
+    `make vm-deploy` lance la même commande depuis la racine du dépôt, après avoir régénéré l'inventaire (`make vm-inventaire`).
+    La commande directe ne le fait pas : si l'adresse de la VM a changé, lancer d'abord `make vm-inventaire`.
 
 ### Étape 3 : lire le résultat
 
@@ -647,7 +646,7 @@ fichiers.
 | Jeton de déploiement GitLab | Partagé, dans le Vault | Il appartient au **projet**, pas à une personne : il continue de fonctionner si son créateur quitte le groupe |
 | VM `pme-vm` | Personnelle | Chacun crée la sienne sur son ordinateur (partie 1) |
 | Clé SSH `id_ed25519_deploy` | Personnelle | Une paire par personne, jamais partagée |
-| Adresse de la VM (`inventaire.ini`) | Personnelle | Relevée par chacun avec `virsh domifaddr` ou `make vm-ip` |
+| Adresse de la VM (`inventaire.ini`) | Personnelle, **générée**, non versionnée | Écrite par `make vm-inventaire` à partir de libvirt |
 | `.env` de la VM | Personnel, jamais versionné | Écrit par Ansible sur chaque VM à partir du Vault |
 
 **Pour la première personne** (celle qui a créé le jeton et le fichier de secrets) : voir l'annexe. Le mot de passe Vault est
@@ -657,10 +656,10 @@ communiqué au groupe (ici `pme`, valeur de démonstration).
 de créer sa VM (partie 1) et de tester la connexion (partie 2, étape 3) avec le mot de passe Vault partagé. Il n'y a ni
 jeton à recréer ni fichier de secrets à remplir.
 
-Deux fichiers versionnés contiennent une valeur propre à chaque personne : `ansible/vm/user-data.yaml` (clé publique SSH) et
-`ansible/inventaire.ini` (adresse de la VM). Chaque membre les modifie **sur son ordinateur** (partie 1, étapes 6 et 9) et ne
-commite pas ces modifications, pour ne pas écraser celles des autres. Avant un commit, vérifier avec `git status` que ces deux
-fichiers n'y figurent pas.
+Un fichier versionné contient une valeur propre à chaque personne : `ansible/vm/user-data.yaml` (clé publique SSH). Chaque
+membre le modifie **sur son ordinateur** (partie 1, étape 6) et ne commite pas cette modification, pour ne pas écraser celle des
+autres. Avant un commit, vérifier avec `git status` qu'il n'y figure pas. L'adresse de la VM, elle, n'est dans aucun fichier
+versionné : `ansible/inventaire.ini` est généré (`make vm-inventaire`) et ignoré par Git.
 
 !!! note "Dans ce POC"
     Le mot de passe Vault vaut `pme`, comme les mots de passe des services : les membres du groupe n'ont donc rien à se
@@ -867,8 +866,6 @@ git commit -m "feat(ansible): add the playbook and roles to deploy the stack on 
 La première commande doit afficher `$ANSIBLE_VAULT;1.1;AES256` : le fichier est chiffré, il peut être versionné. S'il
 affiche autre chose, le chiffrer avant (`ansible-vault encrypt group_vars/all/vault.yml`).
 
-Ce premier commit contient l'adresse de ta VM (`inventaire.ini`). Les membres qui récupèrent le dépôt la remplacent par la
-leur sans la commiter (voir « Travailler en équipe »).
 
 ## En cas de problème
 

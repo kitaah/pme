@@ -94,7 +94,7 @@ vm -> cluster: "make deploy"
 | Fichier ou dossier | Description |
 |---|---|
 | **`ansible/ansible.cfg`** | Réglages par défaut : inventaire, utilisateur SSH, clé, connexion maintenue pendant les longues tâches. |
-| **`ansible/inventaire.ini`** | Adresse de la VM. |
+| **`ansible/inventaire.ini`** | Adresse de la VM. Fichier généré par `make vm-inventaire` à partir de libvirt, non versionné. |
 | **`ansible/playbook.yml`** | L'ordre d'exécution : `base`, puis `application`, puis `verification`. |
 | **`ansible/group_vars/all/vars.yml`** | Les réglages du déploiement : dépôt cloné, versions, ressources du cluster. |
 | **`ansible/group_vars/all/vault.yml`** | Les secrets, chiffrés avec Ansible Vault. |
@@ -110,7 +110,7 @@ vm -> cluster: "make deploy"
 |---|---|
 | **`ansible all -m ping`**<br>**`--ask-vault-pass`** | Vérifie qu'Ansible joint la VM et déchiffre le Vault. |
 | **`ansible-playbook playbook.yml`**<br>**`--ask-vault-pass`** | Déploie la plateforme sur la VM. Rejouable à volonté. |
-| **`make vm-deploy`** | Raccourci de la commande précédente, lancé depuis la racine du dépôt (voir aussi `make vm-help`). |
+| **`make vm-deploy`** | Raccourci de la commande précédente, lancé depuis la racine du dépôt. Il régénère d'abord l'inventaire (`make vm-inventaire`). Voir aussi `make vm-help`. |
 | **`ansible-vault encrypt`**<br>**`group_vars/all/vault.yml`** | Chiffre le fichier de secrets. |
 | **`ansible-vault view`**<br>**`group_vars/all/vault.yml`** | Affiche le contenu déchiffré. |
 | **`ansible-vault edit`**<br>**`group_vars/all/vault.yml`** | Modifie le contenu, puis rechiffre. |

@@ -38,7 +38,8 @@ déploiement, pour qu'on les lance en connaissance de cause.
 | **`make vm-tunnel`** | Ouvrir le site dans le navigateur (laisser le terminal ouvert, `sudo` demandé) |
 | **`make vm-stop`** | Arrêter proprement la VM en fin de séance |
 | **`make vm-ssh`** | Ouvrir une session sur la VM, pour y lancer des commandes à la main |
-| **`make vm-ip`** | Afficher l'adresse réelle de la VM, si `inventaire.ini` n'est plus à jour |
+| **`make vm-ip`** | Afficher l'adresse de la VM, demandée à libvirt |
+| **`make vm-inventaire`** | Écrire cette adresse dans `ansible/inventaire.ini` (fait par `make vm-deploy`) |
 | **`make vm-deploy`** | Mettre à jour la plateforme avec Ansible (mot de passe Vault demandé). |
 | **`make vm-ingress-restart`** | Corriger un `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Corriger un `CertificateExpired` ou des pods en erreur après une pause |
@@ -87,19 +88,19 @@ GitLab fait foi.
 | Symptôme | Commande | Détail |
 |---|---|---|
 | `502 Bad Gateway` partout | `make vm-ingress-restart` | Redémarre Traefik, qui reprend un certificat neuf |
-| `CertificateExpired`, pods en `CrashLoopBackOff`, ou site en erreur après une pause de la VM | `make vm-mesh-renew` | Renouvelle les certificats du maillage Istio, puis redémarre Traefik et les applications |
+| `CertificateExpired`, pods en `CrashLoopBackOff`,<br/>ou site en erreur après une pause de la VM | `make vm-mesh-renew` | Renouvelle les certificats du maillage Istio, puis redémarre Traefik et les applications |
 
 Ces deux commandes s'exécutent sur la VM, par SSH. Le tunnel reste ouvert et le certificat du navigateur ne change pas.
 
-### La VM ne répond plus ou l'adresse a changé
+### La VM ne répond plus
 
 ```bash
 make vm-ip
 ```
 
-La commande affiche l'adresse réelle de la VM. Si elle diffère de celle de `ansible/inventaire.ini`, remplacer la valeur
-de `ansible_host` dans ce fichier par celle affichée. L'adresse peut aussi être donnée à la volée :
-`make vm-ssh ADRESSE_VM=192.168.122.100`.
+La commande affiche l'adresse que libvirt a donnée à la VM. Les commandes `make vm-*` la demandent elles-mêmes à libvirt : il
+n'y a rien à recopier. Seul l'inventaire d'Ansible garde l'adresse dans un fichier, et `make vm-deploy` le régénère à chaque
+lancement (`make vm-inventaire` pour le faire seul). Si la VM est arrêtée, les commandes l'indiquent : `make vm-start`.
 
 ## Réglages
 
@@ -107,7 +108,7 @@ Les commandes se règlent en ligne de commande, comme les autres cibles du proje
 
 | Variable | Valeur par défaut | Rôle |
 |---|---|---|
-| **`ADRESSE_VM`** | lue dans `ansible/inventaire.ini` (sinon `192.168.122.100`) | Adresse de la VM |
+| **`ADRESSE_VM`** | demandée à libvirt | Adresse de la VM (modifiable à la volée) |
 | **`VM_NAME`** | `pme-vm` | Nom de la VM dans libvirt |
 | **`VM_USER`** | `deploy` | Utilisateur de connexion |
 | **`VM_KEY`** | `~/.ssh/id_ed25519_deploy` | Clé SSH |

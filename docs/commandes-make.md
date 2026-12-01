@@ -6,7 +6,7 @@
 |---|---|
 | **Rôle** | Point d'entrée unique de toutes les opérations du projet : cluster, secrets, déploiement, observation, développement, qualité, tests et documentation |
 | **Fichier** | `Makefile`, à la racine du dépôt |
-| **Nombre de commandes** | 96 cibles, regroupées en treize thèmes ci-dessous (plus `seal-now`, étape interne de `make seal`) |
+| **Nombre de commandes** | 97 cibles, regroupées en treize thèmes ci-dessous (plus `seal-now`, étape interne de `make seal`) |
 | **Aide intégrée** | `make help`, qui n'en liste qu'une partie : cette page est la liste complète |
 | **Configuration** | Variables en tête du `Makefile` (voir la dernière section) et fichier `.env` pour les mots de passe |
 
@@ -249,7 +249,8 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 | **`make vm-help`** | Liste les commandes de la VM. |
 | **`make vm-start`** | Démarre la VM et attend qu'elle réponde en SSH. La pile redémarre ensuite seule. |
 | **`make vm-stop`** | Arrête proprement la VM. |
-| **`make vm-ip`** | Affiche l'adresse réelle de la VM, à recopier dans `ansible/inventaire.ini` si elle a changé. |
+| **`make vm-ip`** | Affiche l'adresse de la VM, demandée à libvirt. |
+| **`make vm-inventaire`** | Écrit cette adresse dans `ansible/inventaire.ini`, fichier généré et non versionné. `make vm-deploy` le fait lui-même. |
 | **`make vm-status`** | Affiche l'état de la VM, son adresse et les pods de l'application. |
 | **`make vm-ssh`** | Ouvre une session SSH sur la VM. |
 | **`make vm-deploy`** | Déploie ou met à jour la plateforme sur la VM avec Ansible. Le mot de passe Vault est demandé. |
@@ -312,7 +313,7 @@ valeurs ci-dessous sont prévues pour cela.
 | **`INOTIFY_INSTANCES`** | `1024` | Limite `inotify` visée par `make inotify`. |
 | **`CA_FILE`** | `pme-ca.crt` | Fichier où `make ca-cert` écrit l'autorité locale. |
 | **`APP_HOST`**<br>**`KEYCLOAK_HOST`**<br>**`ADMINER_HOST`**<br>**`GRAFANA_HOST`**<br>**`PROMETHEUS_HOST`**<br>**`ALLOY_HOST`**<br>**`GARAGE_HOST`** | `pme`, `keycloak`, `adminer`, `grafana`, `prometheus`, `alloy`, `garage`, suivis de `.localhost` | Noms d'hôte des interfaces. Ils sont aussi écrits dans les manifestes : les changer ici ne suffit pas. |
-| **`ADRESSE_VM`** | lue dans `ansible/inventaire.ini` (sinon `192.168.122.100`) | Adresse de la machine virtuelle, pour les commandes `make vm-*`. |
+| **`ADRESSE_VM`** | demandée à libvirt (`virsh domifaddr`) | Adresse de la machine virtuelle, pour les commandes `make vm-*`. |
 | **`VM_NAME`**<br>**`VM_USER`**<br>**`VM_KEY`**<br>**`VM_CONNECT`**<br>**`VM_REPO`** | `pme-vm`, `deploy`, `~/.ssh/id_ed25519_deploy`, `qemu:///system`, `petite-maison-poc` | Nom de la VM, utilisateur et clé SSH, connexion libvirt, dossier du dépôt sur la VM. Voir [Déploiement sur une VM](deploiement/vm-ansible.md). |
 | **`SEED_USER`**<br>**`COUNT`** | aucune, `6` | Utilisateur propriétaire et nombre d'annonces pour `make seed-listings`. |
 | **`NATS_MONITOR_PORT`** | `8222` | Port local de la supervision de NATS. |
