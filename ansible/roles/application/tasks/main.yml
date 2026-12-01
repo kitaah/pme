@@ -1,0 +1,83 @@
+---
+- name: Récupérer le dépôt
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: "{{ repo_path }}"
+    version: "{{ repo_version }}"
+    force: true
+  register: depot
+  no_log: true # l'adresse contient le jeton de déploiement
+
+- name: Écrire .env une seule fois (make seal génère ensuite les valeurs CHANGE_ME)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ repo_path }}/.env"
+    mode: "0600"
+    force: false
+  no_log: true
+
+- name: Installer Helm
+  ansible.builtin.command: make helm
+  args:
+    chdir: "{{ repo_path }}"
+  register: helm
+  changed_when: "'deja installe' not in helm.stdout"
+
+- name: Chercher un cluster minikube existant
+  ansible.builtin.command: docker ps -a --filter name=^minikube$ --format "{% raw %}{{.Names}}{% endraw %}"
+  register: cluster
+  changed_when: false
+
+- name: Créer le cluster (Traefik, Istio, cert-manager, autorité locale, metrics-server)
+  ansible.builtin.command: make minikube-up MINIKUBE_MEMORY={{ minikube_memory }} MINIKUBE_CPUS={{ minikube_cpus }}
+  args:
+    chdir: "{{ repo_path }}"
+  when: cluster.stdout | length == 0
+  changed_when: true
+
+- name: Installer kubeseal
+  ansible.builtin.command: make kubeseal
+  args:
+    chdir: "{{ repo_path }}"
+  register: kubeseal
+  changed_when: "'deja installe' not in kubeseal.stdout"
+
+# À chaque lancement : le fichier chiffré du dépôt l'est pour la clé du cluster local, pas pour celle de la VM.
+- name: Chiffrer les secrets avec la clé du cluster de la VM
+  ansible.builtin.command: make seal
+  args:
+    chdir: "{{ repo_path }}"
+  changed_when: true
+
+- name: Construire les images et les charger dans minikube
+  ansible.builtin.command: make image
+  args:
+    chdir: "{{ repo_path }}"
+  changed_when: true
+
+- name: Déployer l'application
+  ansible.builtin.command: make deploy
+  args:
+    chdir: "{{ repo_path }}"
+  changed_when: true
+
+- name: Redémarrer les trois services (cluster existant et dépôt modifié)
+  ansible.builtin.command: make restart
+  args:
+    chdir: "{{ repo_path }}"
+  when: cluster.stdout | length > 0 and depot.changed
+  changed_when: true
+
+- name: Installer le service de relance après redémarrage de la VM
+  ansible.builtin.template:
+    src: pme-resume.service.j2
+    dest: /etc/systemd/system/pme-resume.service
+    mode: "0644"
+  become: true
+
+- name: Activer le service de relance
+  ansible.builtin.systemd_service:
+    name: pme-resume
+    enabled: true
+    daemon_reload: true
+  become: true
