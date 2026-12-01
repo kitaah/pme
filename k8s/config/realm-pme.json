@@ -28,6 +28,19 @@
       {
         "name": "moderateur",
         "description": "Modérateur : consulte la file de modération"
+      },
+      {
+        "name": "default-roles-pme",
+        "description": "Roles attribues a tout nouveau compte (dont membre)",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization",
+            "membre"
+          ]
+        },
+        "clientRole": false
       }
     ]
   },
@@ -57,5 +70,11 @@
         "post.logout.redirect.uris": "https://pme.localhost/*##http://localhost:5173/*"
       }
     }
-  ]
+  ],
+  "defaultRole": {
+    "name": "default-roles-pme",
+    "description": "Roles attribues a tout nouveau compte",
+    "composite": true,
+    "clientRole": false
+  }
 }

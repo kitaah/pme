@@ -86,7 +86,7 @@ etapes: "" {
 
 | Mesure | Valeur | Ce qu'elle empêche |
 |---|---|---|
-| **Inscription libre** | Désactivée | Personne ne peut se créer un compte : ils sont déclarés dans le realm. |
+| **Inscription libre** | Activée, rôle `membre` donné d'office | Tout nouveau compte reçoit le rôle `membre` (rôle par défaut du realm). Le rôle `moderateur` n'est jamais donné automatiquement. |
 | **Protection contre les essais répétés** | Après 5 échecs | Un attaquant ne peut pas essayer les mots de passe en masse. |
 | **Attente après blocage** | 60 secondes, doublée à chaque nouvel échec, jusqu'à 15 minutes | Rend une attaque par force brute impraticable. |
 | **Durée d'un jeton d'accès** | 300 secondes | Un jeton volé n'est exploitable que 5 minutes. |
@@ -183,8 +183,11 @@ Pour vérifier le refus par défaut, trois appels suffisent :
 3. Un appel à `/api/v1/moderation/queue` avec ce même jeton doit répondre **403**, faute du rôle `moderateur`.
 
 !!! warning "Attention"
-    Le realm ne contient aucun compte d'utilisateur : `membre` et `moderateur` se créent à la main dans la console
-    de Keycloak (voir la fiche Keycloak).
+    Le realm ne contient aucun compte d'utilisateur. Un compte créé par la page d'inscription reçoit `membre`
+    automatiquement ; seul `moderateur` s'ajoute à la main dans la console de Keycloak (voir la fiche Keycloak).
+    Ce rôle par défaut n'est appliqué qu'à l'import du realm : sur un Keycloak déjà démarré, il faut ajouter `membre`
+    aux rôles par défaut dans la console (Realm settings, User registration, Default roles) ou supprimer le realm
+    pour qu'il soit réimporté.
 
 !!! tip "Astuce"
     Pour lire le contenu d'un jeton sans outil particulier, le coller sur un décodeur hors ligne ou afficher sa partie
