@@ -5,11 +5,13 @@
 #            les images d'Istio et les images du projet)
 #   build:*  construction des images Docker ; publish:* publication des images testees
 #   quality:*  analyse de qualite du code (quality:sonar, SonarCloud)
-# Les jobs sont independants (needs: []), sauf la chaine des images : build:images -> test:image et test:security:images -> publish:images.
+#   release  version, tag Git, release GitLab et CHANGELOG.md calcules par semantic-release (dernier job, si tout le reste a reussi)
+# Les jobs sont independants (needs: []), sauf la chaine des images : build:images -> test:image et test:security:images -> publish:images,
+# et release, qui attend la reussite de tous les autres jobs.
 # Quota GitLab gratuit : 400 minutes de pipeline par mois. Tous les jobs tournent a chaque pipeline (demonstration complete).
 # Objectif : pipeline sous 5 minutes. GitLab ne plafonne pas un pipeline entier : chaque job est donc limite a 5 minutes
 # et n'est relance qu'en cas de panne du runner (pas apres un depassement de delai).
-stages: [test, quality, integration, build, image, publish, performance]
+stages: [test, quality, integration, build, image, publish, performance, release]
 
 # Pipeline limite pour l'instant a la branche principale.
 workflow:
@@ -464,3 +466,45 @@ test:performance:
     expire_in: 1 week
     # Sans token.txt : le jeton de test n'a rien a faire dans un artefact.
     paths: ["perf-results/summary.json", "perf-results/api.log", "perf-results/environment.log"]
+
+# ---------- Release : version, tag Git, release GitLab et CHANGELOG.md (semantic-release) ----------
+# La version suivante est calculee a partir des messages de commit (Conventional Commits) depuis le dernier tag :
+# fix -> correctif, feat -> version mineure, BREAKING CHANGE ou « ! » -> version majeure. Aucun de ces types, aucune release.
+# Dernier stage, sans « needs » : le job attend la reussite de TOUS les autres jobs (tests, analyses, publication des images).
+# Les images ne portent pas d'etiquette de version : elles gardent le SHA court du commit, que le tag Git designe aussi.
+# Prerequis : variable CI/CD GITLAB_TOKEN (jeton d'acces de projet, droits api et write_repository, protegee et masquee).
+# Le commit du changelog contient « [skip ci] » : il ne relance pas de pipeline. Configuration des plugins : .releaserc.json.
+# Premier essai sans rien publier : lancer le pipeline a la main sur la branche principale avec RELEASE_DRY_RUN = true.
+release:
+  stage: release
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  # node:24 et non alpine : semantic-release a besoin de git.
+  image: node:24
+  # Un seul release a la fois, et jamais interrompu : un tag cree sans changelog laisserait un etat a moitie fait.
+  resource_group: release
+  interruptible: false
+  variables:
+    GIT_DEPTH: "0" # tout l'historique et tous les tags : indispensables au calcul de la version
+    RELEASE_DRY_RUN: "false"
+    # Versions epinglees. semantic-release 26 exige Node 26 : rester en 25 tant que le projet est en Node 24.
+    # Le preset de conventional-changelog doit rester en 9.x avec le generateur de notes actuel (la 10.x provoque une erreur avec lui).
+    SEMANTIC_RELEASE_VERSION: 25.0.9
+    CHANGELOG_PLUGIN_VERSION: 7.0.0
+    GIT_PLUGIN_VERSION: 11.0.1
+    GITLAB_PLUGIN_VERSION: 13.3.5
+    CONVENTIONALCOMMITS_PRESET_VERSION: 9.3.1
+  cache:
+    key: release-npm
+    paths: [.npm]
+  script:
+    - if [ "$RELEASE_DRY_RUN" = "true" ]; then FLAGS="--dry-run"; else FLAGS=""; fi
+    # Installation de l'outil et de ses plugins uniquement (pas du monorepo), dans le cache npx.
+    - |
+      npx --yes \
+        --package "semantic-release@${SEMANTIC_RELEASE_VERSION}" \
+        --package "@semantic-release/changelog@${CHANGELOG_PLUGIN_VERSION}" \
+        --package "@semantic-release/git@${GIT_PLUGIN_VERSION}" \
+        --package "@semantic-release/gitlab@${GITLAB_PLUGIN_VERSION}" \
+        --package "conventional-changelog-conventionalcommits@${CONVENTIONALCOMMITS_PRESET_VERSION}" \
+        semantic-release $FLAGS
