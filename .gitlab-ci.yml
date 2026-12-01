@@ -177,7 +177,9 @@ lint:dockerfile:
   before_script:
     - apk add --no-cache curl
     # Hadolint : version epinglee et binaire verifie par sa somme de controle (SHA-256) avant installation.
-    - curl -sSfL -o /usr/local/bin/hadolint "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+    - >-
+      curl -sSfL --retry 3 --retry-all-errors --retry-delay 5 -o /usr/local/bin/hadolint
+      "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
     - echo "${HADOLINT_SHA256}  /usr/local/bin/hadolint" | sha256sum -c -
     - chmod +x /usr/local/bin/hadolint
   script:
@@ -192,7 +194,13 @@ lint:dockerfile:
 test:security:dependencies:
   stage: test
   needs: []
-  image: alpine:3.22
+  # Image officielle de Trivy, a la place d'un telechargement depuis GitHub : plus de dependance au site de GitHub, ni
+  # a curl. L'entree de l'image (trivy) est videe pour que GitLab lance les commandes du job dans un shell.
+  # Le condensat (sha256) fige l'image : une etiquette Docker peut etre reecrite, pas son condensat. Changer de version de Trivy :
+  # `docker buildx imagetools inspect aquasec/trivy:<version>`, puis mettre a jour TRIVY_VERSION et ce condensat.
+  image:
+    name: "aquasec/trivy:${TRIVY_VERSION}@sha256:f5d0e600ecda7449e2a9b272805aef698631d3bb3f3a739a750de2c6819acdc9"
+    entrypoint: [""]
   variables:
     TRIVY_VERSION: 0.71.2
     TRIVY_CACHE_DIR: "$CI_PROJECT_DIR/.trivycache"
@@ -202,19 +210,6 @@ test:security:dependencies:
   cache:
     key: trivy-db
     paths: [.trivycache]
-  before_script:
-    - apk add --no-cache curl
-    # Trivy : version epinglee et archive verifiee par sa somme de controle (SHA-256) avant installation.
-    - |
-      (
-        cd /tmp
-        base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
-        archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-        curl -sSfLO "$base/$archive"
-        curl -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
-        grep " $archive\$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum -c -
-        tar -xzf "$archive" -C /usr/local/bin trivy
-      )
   script:
     # 1. Analyse du depot : package-lock.json de la racine (api, moderation-service, libs/common) et du frontend, devDependencies comprises.
     - trivy fs --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --ignore-unfixed --format json --output trivy-dependencies.json --exit-code 0 .
@@ -230,7 +225,7 @@ test:security:dependencies:
 # Ces images sont publiees par Istio et ne sont pas reconstruites ici : le correctif d'une faille vient d'une nouvelle version
 # d'Istio. Le job bloque donc sur les failles CRITICAL corrigeables, et signale les HIGH (nombre dans le journal, detail dans
 # les rapports JSON) pour decider d'une montee de version. Les exceptions restent dans .trivyignore.
-# Meme installation de Trivy que test:security:dependencies (job dont celui-ci herite, comme test:security:images). La version d'Istio est lue dans le Makefile
+# Meme image de Trivy que test:security:dependencies (job dont celui-ci herite, comme test:security:images). La version d'Istio est lue dans le Makefile
 # (ISTIO_VERSION) : une seule source. Lance a chaque pipeline.
 test:security:istio:
   extends: test:security:dependencies
@@ -346,8 +341,8 @@ test:image:
       (
         cd /tmp
         base="https://github.com/GoogleContainerTools/container-structure-test/releases/download/${CST_VERSION}"
-        curl -sSfLO "$base/container-structure-test-linux-amd64"
-        curl -sSfLO "$base/checksums.txt"
+        curl -sSfLO --retry 3 --retry-all-errors --retry-delay 5 "$base/container-structure-test-linux-amd64"
+        curl -sSfLO --retry 3 --retry-all-errors --retry-delay 5 "$base/checksums.txt"
         grep " container-structure-test-linux-amd64\$" checksums.txt | sha256sum -c -
         install -m 0755 container-structure-test-linux-amd64 /usr/local/bin/cst
       )
@@ -460,8 +455,8 @@ test:performance:
         cd /tmp
         base="https://github.com/grafana/k6/releases/download/v${K6_VERSION}"
         archive="k6-v${K6_VERSION}-linux-amd64.tar.gz"
-        curl -sSfLO "$base/$archive"
-        curl -sSfLO "$base/k6-v${K6_VERSION}-checksums.txt"
+        curl -sSfLO --retry 3 --retry-all-errors --retry-delay 5 "$base/$archive"
+        curl -sSfLO --retry 3 --retry-all-errors --retry-delay 5 "$base/k6-v${K6_VERSION}-checksums.txt"
         grep " $archive\$" "k6-v${K6_VERSION}-checksums.txt" | sha256sum -c -
         tar -xzf "$archive"
         install -m 0755 "k6-v${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
