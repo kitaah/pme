@@ -1,0 +1,36 @@
+---
+- name: Attendre que tous les déploiements soient disponibles
+  ansible.builtin.command: kubectl -n pme wait --for=condition=available deploy --all --timeout=600s
+  changed_when: false
+
+- name: Lancer les tests de fumée
+  ansible.builtin.command: make smoke
+  args:
+    chdir: "{{ repo_path }}"
+  changed_when: false
+
+- name: Créer le dossier de sortie sur l'ordinateur (hors du dépôt)
+  ansible.builtin.file:
+    path: "{{ local_output_dir }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+
+- name: Rapatrier l'autorité locale de la VM
+  ansible.builtin.fetch:
+    src: "{{ repo_path }}/pme-ca.crt"
+    dest: "{{ local_output_dir }}/pme-ca.crt"
+    flat: true
+
+- name: Rapatrier .env (contient les secrets générés)
+  ansible.builtin.fetch:
+    src: "{{ repo_path }}/.env"
+    dest: "{{ local_output_dir }}/env"
+    flat: true
+  no_log: true
+
+- name: Protéger .env sur l'ordinateur
+  ansible.builtin.file:
+    path: "{{ local_output_dir }}/env"
+    mode: "0600"
+  delegate_to: localhost

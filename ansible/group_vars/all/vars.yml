@@ -1,0 +1,10 @@
+---
+deploy_user: deploy
+repo_path: /home/deploy/petite-maison-poc
+repo_url: "https://{{ vault_gitlab_deploy_user }}:{{ vault_gitlab_deploy_token }}@gitlab.com/kitaah/pme.git"
+repo_version: main
+minikube_memory: 5120 # Mo, valeur du Makefile
+minikube_cpus: 2
+minikube_version: "1.38.1"
+kubectl_minor: v1.35 # dépôt pkgs.k8s.io ; kubectl accepte un écart d'une version avec le cluster
+local_output_dir: "{{ lookup('env', 'HOME') }}/pme-vm" # certificat et .env rapatriés, hors du dépôt

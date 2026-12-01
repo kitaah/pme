@@ -1,0 +1,74 @@
+---
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name:
+      - git
+      - make
+      - curl
+      - openssl
+      - ca-certificates
+      - gnupg
+      - ufw
+      - python3-debian
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ajouter le dépôt officiel de Docker
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: stable
+    architectures: amd64
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+- name: Ajouter le dépôt officiel de Kubernetes (kubectl)
+  ansible.builtin.deb822_repository:
+    name: kubernetes
+    types: deb
+    uris: "https://pkgs.k8s.io/core:/stable:/{{ kubectl_minor }}/deb/"
+    suites: /
+    signed_by: "https://pkgs.k8s.io/core:/stable:/{{ kubectl_minor }}/deb/Release.key"
+
+- name: Installer Docker CE (avec buildx) et kubectl
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - kubectl
+    update_cache: true
+
+- name: Tester la présence de minikube
+  ansible.builtin.stat:
+    path: /usr/bin/minikube
+  register: minikube_bin
+
+- name: Installer minikube (paquet .deb officiel)
+  ansible.builtin.apt:
+    deb: "https://github.com/kubernetes/minikube/releases/download/v{{ minikube_version }}/minikube_{{ minikube_version }}-0_amd64.deb"
+  when: not minikube_bin.stat.exists
+
+- name: Ajouter l'utilisateur de déploiement au groupe docker
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    groups: docker
+    append: true
+
+# Sans cela, la session SSH en cours n'a pas encore le groupe et minikube ne peut pas utiliser le socket Docker.
+- name: Rouvrir la connexion SSH pour prendre en compte le groupe
+  ansible.builtin.meta: reset_connection
+
+- name: Autoriser SSH dans le pare-feu (avant l'activation)
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+
+- name: Activer le pare-feu, entrées refusées par défaut
+  community.general.ufw:
+    state: enabled
+    direction: incoming
+    policy: deny
