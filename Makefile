@@ -13,7 +13,7 @@
         demo-stop-moderation demo-start-moderation demo-kill-api \
         app keycloak nats adminer prometheus grafana alloy \
         docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
-        vm-help vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-ingress-restart vm-mesh-renew
+        vm-help vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-ingress-restart vm-mesh-renew
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
 # fixe dans k8s/kustomization.yaml (voir la documentation, page Architecture).
@@ -924,6 +924,7 @@ vm-help:
 	@echo "  make vm-ssh                   - Ouvre une session SSH sur la VM"
 	@echo "  make vm-deploy                - Deploie ou met a jour la plateforme sur la VM avec Ansible (mot de passe Vault demande)"
 	@echo "  make vm-tunnel                - Ouvre le tunnel SSH vers la VM : ports 80 et 443 de l'ordinateur (laisser ouvert, mot de passe demande)"
+	@echo "  make vm-tunnel-stop           - Ferme le tunnel depuis un autre terminal (si le terminal du tunnel est perdu)"
 	@echo "  make vm-ingress-restart       - Redemarre Traefik sur la VM : a lancer en cas de 502 Bad Gateway partout"
 	@echo "  make vm-mesh-renew            - Renouvelle les certificats du maillage Istio sur la VM : a lancer en cas de CertificateExpired"
 
@@ -990,6 +991,11 @@ vm-tunnel:
 	if [ -z "$$pods" ]; then echo "ATTENTION : le cluster ne repond pas encore. Attendre (make vm-status dans un autre terminal) avant d'ouvrir le site."; \
 	elif [ "$$n" -gt 0 ]; then echo "ATTENTION : $$n pod(s) demarrent encore. Attendre qu'ils soient prets (make vm-status dans un autre terminal) avant d'ouvrir le site."; fi
 	sudo ssh -N -o ExitOnForwardFailure=yes -i $(VM_KEY) -L 80:127.0.0.1:80 -L 443:127.0.0.1:443 $(VM_USER)@$(ADRESSE_VM)
+
+# Ferme le tunnel depuis un autre terminal. Ctrl+C dans le terminal du tunnel fait la meme chose.
+vm-tunnel-stop:
+	@sudo -v
+	@if sudo pkill -f "[s]sh -N -o ExitOnForwardFailure=yes"; then echo "Tunnel ferme."; else echo "Aucun tunnel ouvert."; fi
 
 # Equivalents de `make ingress-restart` et `make mesh-renew`, lances sur la VM (c'est son cluster qui est concerne).
 vm-ingress-restart:

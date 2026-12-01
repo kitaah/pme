@@ -36,6 +36,7 @@ déploiement, pour qu'on les lance en connaissance de cause.
 | **`make vm-start`** | Démarrer la VM. Elle attend que la VM réponde en SSH, puis la pile remonte seule |
 | **`make vm-status`** | Voir l'état de la VM, son adresse et les pods de l'application |
 | **`make vm-tunnel`** | Ouvrir le site dans le navigateur (laisser le terminal ouvert, `sudo` demandé) |
+| **`make vm-tunnel-stop`** | Fermer le tunnel depuis un autre terminal, si le terminal du tunnel est perdu (sinon `Ctrl+C` suffit) |
 | **`make vm-stop`** | Arrêter proprement la VM en fin de séance. La commande ne rend la main qu'une fois la VM réellement arrêtée |
 | **`make vm-ssh`** | Ouvrir une session sur la VM, pour y lancer des commandes à la main |
 | **`make vm-ip`** | Afficher l'adresse de la VM, demandée à libvirt |
