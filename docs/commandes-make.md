@@ -248,14 +248,14 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 |---|---|
 | **`make vm-help`** | Liste les commandes de la VM. |
 | **`make vm-start`** | Démarre la VM et attend qu'elle réponde en SSH. La pile redémarre ensuite seule. |
-| **`make vm-stop`** | Arrête proprement la VM et attend qu'elle soit réellement arrêtée (deux minutes au plus). |
+| **`make vm-stop`** | Ferme le tunnel s'il est ouvert, arrête proprement la VM et attend qu'elle soit réellement arrêtée (deux minutes au plus). `sudo` demandé seulement si un tunnel est ouvert. |
 | **`make vm-ip`** | Affiche l'adresse de la VM, demandée à libvirt. |
 | **`make vm-inventaire`** | Écrit cette adresse dans `ansible/inventaire.ini`, fichier généré et non versionné. `make vm-deploy` le fait lui-même. |
 | **`make vm-status`** | Affiche l'état de la VM, son adresse et les pods de l'application. |
 | **`make vm-ssh`** | Ouvre une session SSH sur la VM. |
 | **`make vm-deploy`** | Déploie ou met à jour la plateforme sur la VM avec Ansible. Le mot de passe Vault est demandé. |
 | **`make vm-tunnel`** | Ouvre le tunnel SSH qui amène les ports 80 et 443 de l'ordinateur sur la VM. Laisser le terminal ouvert, `sudo` demandé. Le cluster local doit être arrêté. |
-| **`make vm-tunnel-stop`** | Ferme le tunnel SSH depuis un autre terminal, si le terminal du tunnel est perdu (`Ctrl+C` dans ce terminal fait la même chose). `sudo` demandé. |
+| **`make vm-tunnel-stop`** | Ferme le tunnel SSH depuis un autre terminal, si le terminal du tunnel est perdu (`Ctrl+C` dans ce terminal fait la même chose ; `make vm-stop` l'appelle aussi). `sudo` demandé. |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM, à lancer en cas de `502 Bad Gateway` partout. |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM, à lancer en cas de `CertificateExpired`. |
 

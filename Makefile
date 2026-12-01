@@ -917,7 +917,7 @@ VM_ADRESSE_REQUISE = @test -n "$(ADRESSE_VM)" || { echo "Adresse de la VM introu
 vm-help:
 	@echo "Machine virtuelle ($(VM_NAME)) :"
 	@echo "  make vm-start                 - Demarre la VM et attend qu'elle reponde en SSH (la pile remonte seule : service pme-resume)"
-	@echo "  make vm-stop                  - Arrete proprement la VM"
+	@echo "  make vm-stop                  - Arrete proprement la VM (ferme aussi le tunnel s'il est ouvert)"
 	@echo "  make vm-ip                    - Affiche l'adresse de la VM (demandee a libvirt)"
 	@echo "  make vm-inventaire            - Ecrit cette adresse dans ansible/inventaire.ini (fait par vm-deploy)"
 	@echo "  make vm-status                - Etat de la VM, adresse et pods de l'application"
@@ -947,8 +947,9 @@ vm-start:
 vm-stop:
 	@state=$$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME) 2>/dev/null); \
 	if [ "$$state" = "shut off" ]; then echo "La VM $(VM_NAME) est deja arretee."; exit 0; fi; \
+	if pgrep -f "[s]sh -N -o ExitOnForwardFailure=yes" >/dev/null; then $(MAKE) --no-print-directory vm-tunnel-stop || exit 1; fi; \
 	virsh --connect $(VM_CONNECT) shutdown $(VM_NAME) >/dev/null || exit 1; \
-	echo "Arret en cours (fermer d'abord le tunnel avec Ctrl+C s'il est ouvert)..."; \
+	echo "Arret en cours..."; \
 	for i in $$(seq 1 60); do \
 		if [ "$$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME) 2>/dev/null)" = "shut off" ]; then echo "VM $(VM_NAME) arretee."; exit 0; fi; sleep 2; \
 	done; \
@@ -987,12 +988,12 @@ vm-tunnel:
 	@sudo -v
 	@pods=$$(ssh -i $(VM_KEY) -o ConnectTimeout=5 $(VM_USER)@$(ADRESSE_VM) 'kubectl -n $(NS) get pods --no-headers' 2>/dev/null); \
 	n=$$(printf '%s\n' "$$pods" | awk 'NF==0{next} $$3=="Completed"||$$3=="Error"{next} {split($$2,a,"/"); if($$3!="Running"||a[1]!=a[2]) n++} END{print n+0}'); \
-	echo "Tunnel vers $(ADRESSE_VM) en cours d'ouverture : le terminal reste vide tant que tout va bien. Le laisser ouvert ; Ctrl+C ferme le tunnel (avant make vm-stop)."; \
+	echo "Tunnel vers $(ADRESSE_VM) en cours d'ouverture : le terminal reste vide tant que tout va bien. Le laisser ouvert ; Ctrl+C ou make vm-stop (depuis un autre terminal) le ferme."; \
 	if [ -z "$$pods" ]; then echo "ATTENTION : le cluster ne repond pas encore. Attendre (make vm-status dans un autre terminal) avant d'ouvrir le site."; \
 	elif [ "$$n" -gt 0 ]; then echo "ATTENTION : $$n pod(s) demarrent encore. Attendre qu'ils soient prets (make vm-status dans un autre terminal) avant d'ouvrir le site."; fi
 	sudo ssh -N -o ExitOnForwardFailure=yes -i $(VM_KEY) -L 80:127.0.0.1:80 -L 443:127.0.0.1:443 $(VM_USER)@$(ADRESSE_VM)
 
-# Ferme le tunnel depuis un autre terminal. Ctrl+C dans le terminal du tunnel fait la meme chose.
+# Ferme le tunnel depuis un autre terminal (appele aussi par make vm-stop). Ctrl+C dans le terminal du tunnel fait la meme chose.
 vm-tunnel-stop:
 	@sudo -v
 	@if sudo pkill -f "[s]sh -N -o ExitOnForwardFailure=yes"; then echo "Tunnel ferme."; else echo "Aucun tunnel ouvert."; fi

@@ -355,14 +355,14 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 | Commande | Ce qu'elle fait |
 |---|---|
 | **`make vm-start`** | Démarre la VM et attend qu'elle réponde en SSH. La pile remonte ensuite seule |
-| **`make vm-stop`** | Arrête proprement la VM et attend qu'elle soit réellement arrêtée (message « VM pme-vm arrêtée ») |
+| **`make vm-stop`** | Ferme le tunnel s'il est ouvert, arrête proprement la VM et attend qu'elle soit réellement arrêtée (message « VM pme-vm arrêtée ») |
 | **`make vm-ip`** | Affiche l'adresse de la VM, demandée à libvirt |
 | **`make vm-inventaire`** | Écrit cette adresse dans `ansible/inventaire.ini` (fichier généré, non versionné). `make vm-deploy` le fait lui-même |
 | **`make vm-status`** | Affiche l'état de la VM, son adresse et les pods de l'application |
 | **`make vm-ssh`** | Ouvre une session SSH sur la VM |
 | **`make vm-deploy`** | Lance le playbook (partie 3, étape 2). Demande le mot de passe Vault. |
 | **`make vm-tunnel`** | Ouvre le tunnel SSH des ports 80 et 443 (partie 4, étape 2). Refuse de démarrer si ces ports sont déjà pris, et avertit si les pods ne sont pas encore prêts |
-| **`make vm-tunnel-stop`** | Ferme le tunnel depuis un autre terminal, si le terminal du tunnel est perdu (sinon `Ctrl+C` suffit) |
+| **`make vm-tunnel-stop`** | Ferme le tunnel depuis un autre terminal, si le terminal du tunnel est perdu (`make vm-stop` le ferme aussi ; sinon `Ctrl+C` suffit) |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM. À lancer en cas de `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM. À lancer en cas de `CertificateExpired` ou de pods en erreur après une pause de la VM |
 
@@ -381,7 +381,7 @@ make vm-status        # les pods repassent en Running en quelques minutes
 make vm-tunnel        # laisser ce terminal ouvert, puis ouvrir https://pme.localhost
 ```
 
-Pour terminer : `Ctrl+C` dans le terminal du tunnel, puis `make vm-stop`.
+Pour terminer : `make vm-stop`, qui ferme aussi le tunnel (ou `Ctrl+C` dans le terminal du tunnel, puis `make vm-stop`).
 
 !!! note "À savoir"
     Les réglages se changent en ligne de commande, comme pour les autres cibles : `make vm-start VM_NAME=autre-vm`.

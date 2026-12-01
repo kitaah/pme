@@ -36,8 +36,8 @@ déploiement, pour qu'on les lance en connaissance de cause.
 | **`make vm-start`** | Démarrer la VM. Elle attend que la VM réponde en SSH, puis la pile remonte seule |
 | **`make vm-status`** | Voir l'état de la VM, son adresse et les pods de l'application |
 | **`make vm-tunnel`** | Ouvrir le site dans le navigateur (laisser le terminal ouvert, `sudo` demandé) |
-| **`make vm-tunnel-stop`** | Fermer le tunnel depuis un autre terminal, si le terminal du tunnel est perdu (sinon `Ctrl+C` suffit) |
-| **`make vm-stop`** | Arrêter proprement la VM en fin de séance. La commande ne rend la main qu'une fois la VM réellement arrêtée |
+| **`make vm-tunnel-stop`** | Fermer le tunnel depuis un autre terminal, si le terminal du tunnel est perdu (`make vm-stop` le ferme aussi ; sinon `Ctrl+C` suffit) |
+| **`make vm-stop`** | Arrêter proprement la VM en fin de séance. Ferme le tunnel s'il est ouvert, puis ne rend la main qu'une fois la VM réellement arrêtée |
 | **`make vm-ssh`** | Ouvrir une session sur la VM, pour y lancer des commandes à la main |
 | **`make vm-ip`** | Afficher l'adresse de la VM, demandée à libvirt |
 | **`make vm-inventaire`** | Écrire cette adresse dans `ansible/inventaire.ini` (fait par `make vm-deploy`) |
@@ -57,7 +57,7 @@ make vm-status        # attendre que les pods soient tous Running et prêts (que
 make vm-tunnel        # laisser ce terminal ouvert, puis ouvrir https://pme.localhost
 ```
 
-Pour terminer : `Ctrl+C` dans le terminal du tunnel, puis `make vm-stop`.
+Pour terminer : `make vm-stop`, qui ferme aussi le tunnel (ou `Ctrl+C` dans le terminal du tunnel, puis `make vm-stop`).
 
 Le cluster local et la VM ne tournent pas en même temps : ils occupent tous deux les ports 80 et 443 de l'ordinateur.
 `make vm-tunnel` refuse de démarrer si ces ports sont déjà pris.
