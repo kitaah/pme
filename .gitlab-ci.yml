@@ -4,7 +4,7 @@
 #            des images Docker (test:image : structure) et de securite (test:security:* : Trivy sur les dependances,
 #            les images d'Istio et les images du projet)
 #   build:*  construction des images Docker ; publish:* publication des images testees
-#   sonar    analyse de qualite du code (SonarCloud)
+#   quality:*  analyse de qualite du code (quality:sonar, SonarCloud)
 # Les jobs sont independants (needs: []), sauf la chaine des images : build:images -> test:image et test:security:images -> publish:images.
 # Quota GitLab gratuit : 400 minutes de pipeline par mois. Tous les jobs tournent a chaque pipeline (demonstration complete).
 # Objectif : pipeline sous 5 minutes. GitLab ne plafonne pas un pipeline entier : chaque job est donc limite a 5 minutes
@@ -108,7 +108,7 @@ test:unit:frontend:
 # Variables CI/CD a definir dans le projet : SONAR_TOKEN (masquee) et SONAR_HOST_URL (https://sonarcloud.io).
 # L'offre gratuite de SonarCloud n'analyse que la branche principale
 # (« Organization is not allowed to access data from non main branches »).
-sonar:
+quality:sonar:
   stage: quality
   image: { name: sonarsource/sonar-scanner-cli:11, entrypoint: [""] }
   needs: ["test:unit:common", "test:unit:api", "test:unit:moderation-service", "test:unit:frontend"]
