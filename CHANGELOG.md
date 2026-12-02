@@ -1,0 +1,16 @@
+## [0.2.0](https://gitlab.com/kitaah/pme/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+### Features
+
+* **ansible:** add make vm-tunnel-stop to close the VM tunnel ([396ddc6](https://gitlab.com/kitaah/pme/commit/396ddc66617261316942983bc021b421e1628e08))
+* **ansible:** add make vm-tunnel-stop to close the VM tunnel ([f080406](https://gitlab.com/kitaah/pme/commit/f0804065d10c3d86d330e4a812cbe394ccc97808))
+* **ansible:** generate the inventory from libvirt with make vm-inventaire ([75cb790](https://gitlab.com/kitaah/pme/commit/75cb7909b52bc42e48e40883c790cb9c72dc350c))
+* **k8s:** give the member role to every new account by default ([89444bb](https://gitlab.com/kitaah/pme/commit/89444bb7d96f45a51d95952fe33a6e0afc5332f3))
+
+### Bug Fixes
+
+* **ansible:** wait for the VM to stop and warn when the cluster is not ready ([d237ce4](https://gitlab.com/kitaah/pme/commit/d237ce410091d7746f5cdcb7d0822fa01d9e5371))
+* **ci:** fix cosign signing in sign:images job ([3b71353](https://gitlab.com/kitaah/pme/commit/3b7135322d6c40216683fa19e5b6bb44307244ea))
+* **ci:** fix cosign signing in sign:images job ([cd203cf](https://gitlab.com/kitaah/pme/commit/cd203cf1c8a5a4c47b5ccddb178232218a5291b7))
+* **ci:** fix pipeline failures and refresh Alpine packages daily ([683543a](https://gitlab.com/kitaah/pme/commit/683543a7bcacb8130130c50af823c2e2c7a24e07))
+* **k8s:** declare the standard realm roles used by the default role ([8d65022](https://gitlab.com/kitaah/pme/commit/8d65022700961e1907ea099df8f9bd44bdacd9c2))
