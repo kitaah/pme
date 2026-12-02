@@ -131,11 +131,12 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`test:image`** | La structure des 3 images : 24 contrôles. Attend `build:images`. |
 | **`test:security:images`** | Les failles connues dans les 3 images. Attend `build:images` et tourne en même temps que `test:image`. |
 | **`publish:images`** | La publication des 3 images contrôlées, avec l'étiquette définitive. Attend `test:image` et `test:security:images`. |
+| **`sign:images`** | La signature des 3 images publiées (Cosign, sans clé), puis la vérification des signatures. Attend `publish:images`. |
 | **`test:performance`** | La rapidité de l'API sous charge. |
 | **`release`** | Le calcul de la version d'après les commits, puis le tag Git, la release GitLab et `CHANGELOG.md`. Attend tous les autres jobs. |
 
 Les noms suivent la forme `<famille>:<détail>` : `lint:` pour les analyses statiques, `test:` pour les tests (unitaires,
-intégration, images, sécurité, performance), `build:` et `publish:` pour les images, `quality:` pour l'analyse SonarCloud. Le job `release` n'a pas de détail : il est seul de sa famille.
+intégration, images, sécurité, performance), `build:`, `publish:` et `sign:` pour les images, `quality:` pour l'analyse SonarCloud. Le job `release` n'a pas de détail : il est seul de sa famille.
 
 ## Principes de conception
 

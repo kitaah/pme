@@ -47,7 +47,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 !!! note "À savoir"
     Les jobs n'attendent pas les uns les autres, sauf `quality:sonar`, qui attend les rapports de couverture des tests
     unitaires, et la chaîne des images : `build:images`, puis `test:image` et `test:security:images`, puis
-    `publish:images`. Le job `release` attend, lui, tous les autres. La durée d'une pipeline est donc celle de sa chaîne la plus longue, celle des images, plus celle du job `release`.
+    `publish:images`, puis `sign:images`. Le job `release` attend, lui, tous les autres. La durée d'une pipeline est donc celle de sa chaîne la plus longue, celle des images, plus celle du job `release`.
 
 ## Optimisations
 
