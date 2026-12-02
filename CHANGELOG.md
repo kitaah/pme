@@ -1,3 +1,9 @@
+## [0.3.0](https://gitlab.com/kitaah/pme/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+### Features
+
+* **ansible:** add make vm-create and vm-destroy to manage the VM with Terraform ([71061fa](https://gitlab.com/kitaah/pme/commit/71061fa682079f13f35b090acca62db59a13a5b0))
+
 ## [0.2.0](https://gitlab.com/kitaah/pme/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 ### Features
