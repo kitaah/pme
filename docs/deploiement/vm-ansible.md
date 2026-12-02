@@ -87,6 +87,7 @@ Docker dans la VM ne demande pas de virtualisation imbriquée : seuls des conten
 | **Mot de passe Vault** | Celui du groupe (`pme` dans ce POC) : il déchiffre le fichier de secrets déjà présent dans le dépôt |
 | **Dépôt** | Cloné sur l'ordinateur, avec le dossier `ansible/` (rôles, secrets chiffrés et `ansible/vm/user-data.yaml`) et le dossier `infra/terraform/` |
 | **Terraform** | Installé à l'étape 7 de la partie 1 |
+| **Ansible** | Installé à l'étape 1 de la partie 2 (inutile avant : Ansible ne sert qu'une fois la VM créée) |
 | **Connexion Internet** | Pour télécharger l'image Ubuntu, Docker, Kubernetes, minikube, Istio et les images de conteneurs |
 
 ## Partie 1 : créer la VM
