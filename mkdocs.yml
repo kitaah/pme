@@ -67,6 +67,7 @@ nav:
       - sharp: outils/sharp.md
       - SonarCloud: outils/sonarcloud.md
       - Supertest: outils/supertest.md
+      - Terraform: outils/terraform.md
       - Testcontainers: outils/testcontainers.md
       - Testing Library: outils/testing-library.md
       - Traefik: outils/traefik.md
@@ -91,7 +92,7 @@ nav:
           - Analyse SonarCloud: pipeline/analyse-sonarcloud.md
       - Versions et release: pipeline/versions-et-release.md
   - Déploiement:
-      - VM et Ansible: deploiement/vm-ansible.md
+      - VM, Terraform et Ansible: deploiement/vm-ansible.md
       - Usage courant de la VM: deploiement/usage-courant.md
   - Sécurité:
       - Vue d'ensemble: securite/index.md
