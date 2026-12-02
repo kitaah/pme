@@ -452,7 +452,7 @@ publish:images:
 # designe l'image par son empreinte (jamais par son etiquette), est rangee dans le registre a cote de l'image, et est inscrite dans le
 # journal de transparence public de Sigstore (Rekor). Le job verifie ensuite chaque signature avec l'identite attendue : la pipeline
 # de la branche principale de ce projet. Seulement sur la branche principale, comme la publication. Non interruptible, comme elle.
-# Format de signature classique (--new-bundle-format=false) : compris par tous les registres et par les controleurs d'admission.
+# Cosign 3 : format de signature par defaut (bundle Sigstore), le format classique n'etant plus accepte avec la configuration de signature par defaut.
 sign:images:
   stage: publish
   needs: ["publish:images"]
@@ -485,9 +485,10 @@ sign:images:
     # 1. Signature de chaque image publiee, par son empreinte (lue dans le registre, sans telechargement).
     - |
       for svc in api moderation frontend; do
-        digest=$(docker buildx imagetools inspect "$CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHORT_SHA" --format '{{.Manifest.Digest}}')
+        digest=$(docker buildx imagetools inspect "$CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHORT_SHA" | awk '/^Digest:/ {print $2; exit}')
+        test -n "$digest"
         echo "pme-$svc : $digest"
-        cosign sign --new-bundle-format=false "$CI_REGISTRY_IMAGE/$svc@$digest"
+        cosign sign "$CI_REGISTRY_IMAGE/$svc@$digest"
       done
     # 2. Verification : chaque signature doit provenir de la pipeline de la branche principale de ce projet.
     - |
@@ -592,4 +593,4 @@ release:
         --package "@semantic-release/git@${GIT_PLUGIN_VERSION}" \
         --package "@semantic-release/gitlab@${GITLAB_PLUGIN_VERSION}" \
         --package "conventional-changelog-conventionalcommits@${CONVENTIONALCOMMITS_PRESET_VERSION}" \
-        semantic-release $FLAGS
+fix(ci): fix cosign signing in sign:images job        semantic-release $FLAGS
