@@ -241,12 +241,14 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 ### Machine virtuelle
 
 Ces commandes sont définies à la fin du `Makefile`. Elles servent au quotidien sur la VM de
-déploiement. La création de la VM et le déploiement avec Ansible sont décrits dans [Déploiement sur une VM](deploiement/vm-ansible.md) ;
+déploiement. La création de la VM avec Terraform et le déploiement avec Ansible sont décrits dans [Déploiement sur une VM](deploiement/vm-ansible.md) ;
 les situations courantes sont regroupées dans [Usage courant de la VM](deploiement/usage-courant.md).
 
 | Commande | Description |
 |---|---|
 | **`make vm-help`** | Liste les commandes de la VM. |
+| **`make vm-create`** | Crée la VM avec Terraform : `init`, puis `apply` (le plan est affiché, `yes` à confirmer). À faire une fois. |
+| **`make vm-destroy`** | Supprime la VM et ses disques avec Terraform, contenu compris. Confirmation demandée. |
 | **`make vm-start`** | Démarre la VM et attend qu'elle réponde en SSH. La pile redémarre ensuite seule. |
 | **`make vm-stop`** | Ferme le tunnel s'il est ouvert, arrête proprement la VM et attend qu'elle soit réellement arrêtée (deux minutes au plus). `sudo` demandé seulement si un tunnel est ouvert. |
 | **`make vm-ip`** | Affiche l'adresse de la VM, demandée à libvirt. |

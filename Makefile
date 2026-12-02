@@ -13,7 +13,7 @@
         demo-stop-moderation demo-start-moderation demo-kill-api \
         app keycloak nats adminer prometheus grafana alloy \
         docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
-        vm-help vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-ingress-restart vm-mesh-renew
+        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-ingress-restart vm-mesh-renew
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
 # fixe dans k8s/kustomization.yaml (voir la documentation, page Architecture).
@@ -899,8 +899,8 @@ alloy:
 	@xdg-open "$(ALLOY_URL)" 2>/dev/null || open "$(ALLOY_URL)" 2>/dev/null || echo "Ouvrir : $(ALLOY_URL)"
 
 # ---- Machine virtuelle de deploiement : commandes courantes ----
-# La creation de la VM, la reinitialisation et la suppression restent decrites dans docs/deploiement/vm-ansible.md
-# (operations rares, a faire en connaissance de cause).
+# La creation et la suppression de la VM passent par Terraform (infra/terraform/) : `make vm-create` et `make vm-destroy`.
+# La reinitialisation des donnees reste decrite dans docs/deploiement/vm-ansible.md (operation rare, a faire en connaissance de cause).
 # L'adresse de la VM (ADRESSE_VM) est demandee a libvirt : elle n'est saisie nulle part. `make vm-inventaire` l'ecrit dans
 # ansible/inventaire.ini (fichier genere, non versionne) ; `make vm-deploy` le fait lui-meme. On peut aussi la donner a la
 # volee : make vm-ssh ADRESSE_VM=192.168.122.100
@@ -916,6 +916,8 @@ VM_ADRESSE_REQUISE = @test -n "$(ADRESSE_VM)" || { echo "Adresse de la VM introu
 
 vm-help:
 	@echo "Machine virtuelle ($(VM_NAME)) :"
+	@echo "  make vm-create                - Cree la VM avec Terraform (init, puis apply : le plan est affiche, yes a confirmer)"
+	@echo "  make vm-destroy               - Supprime la VM et ses disques avec Terraform, contenu compris (confirmation demandee)"
 	@echo "  make vm-start                 - Demarre la VM et attend qu'elle reponde en SSH (la pile remonte seule : service pme-resume)"
 	@echo "  make vm-stop                  - Arrete proprement la VM (ferme aussi le tunnel s'il est ouvert)"
 	@echo "  make vm-ip                    - Affiche l'adresse de la VM (demandee a libvirt)"
@@ -927,6 +929,20 @@ vm-help:
 	@echo "  make vm-tunnel-stop           - Ferme le tunnel depuis un autre terminal (si le terminal du tunnel est perdu)"
 	@echo "  make vm-ingress-restart       - Redemarre Traefik sur la VM : a lancer en cas de 502 Bad Gateway partout"
 	@echo "  make vm-mesh-renew            - Renouvelle les certificats du maillage Istio sur la VM : a lancer en cas de CertificateExpired"
+
+# Terraform est lance avec -chdir : la commande marche depuis la racine du depot, sans `cd`, et ne cree aucun fichier d'etat ailleurs.
+VM_TERRAFORM_REQUIS = @command -v terraform >/dev/null || { echo "Terraform est absent : voir docs/deploiement/vm-ansible.md (partie 1, etape 7)"; exit 1; }
+
+vm-create:
+	$(VM_TERRAFORM_REQUIS)
+	terraform -chdir=infra/terraform init -input=false
+	terraform -chdir=infra/terraform apply
+	@echo "VM creee. Suite : make vm-ip, puis make vm-deploy"
+
+vm-destroy:
+	$(VM_TERRAFORM_REQUIS)
+	@echo "Supprime la VM $(VM_NAME) et ses disques : cluster, donnees et comptes sont perdus."
+	terraform -chdir=infra/terraform destroy
 
 vm-start:
 	@state=$$(virsh --connect $(VM_CONNECT) domstate $(VM_NAME) 2>/dev/null); \
