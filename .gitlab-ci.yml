@@ -345,8 +345,8 @@ build:images:
     # Le cache de couches vit dans le registre GitLab (voir docker-bake.hcl) : il demande un builder docker-container.
     # --push envoie les images construites sous le nom du registre, sans passer par le Docker du job.
     - docker buildx create --name pme-ci --driver docker-container --use
-    # Semaine en cours : renouvelle chaque semaine la couche `apk upgrade` du frontend (voir frontend/Dockerfile).
-    - export APK_REFRESH="$(date +%G-%V)"
+    # Jour en cours : renouvelle chaque jour la couche `apk upgrade` des trois images (voir les Dockerfile).
+    - export APK_REFRESH="$(date +%F)"
     - |
       docker buildx bake --push \
         --set "api.tags=$CI_REGISTRY_IMAGE/api:$TAG" \

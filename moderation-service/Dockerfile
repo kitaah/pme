@@ -38,6 +38,11 @@ RUN npm run build --workspace=libs/common \
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
 ENV NODE_ENV=production
 WORKDIR /app
+# L'image de base node est epinglee par son empreinte : ses paquets Alpine (openssl, busybox...) restent a la version de sa publication,
+# meme quand un correctif sort ensuite (Trivy). `apk upgrade` les met a jour. APK_REFRESH change chaque jour (voir docker-bake.hcl et
+# build:images) : sans lui, le cache de construction du registre reutiliserait l'ancienne couche et les correctifs n'arriveraient jamais.
+ARG APK_REFRESH=""
+RUN : "jour ${APK_REFRESH}" && apk upgrade --no-cache
 # node_modules/@pme/common est un lien vers libs/common : le module commun compile doit donc etre present a ce chemin.
 COPY --from=prod-deps --chown=node:node /app/node_modules node_modules
 COPY --from=build --chown=node:node /app/libs/common/package.json libs/common/package.json

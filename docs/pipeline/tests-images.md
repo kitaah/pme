@@ -102,7 +102,7 @@ contrôle les y récupèrent, sans reconstruire.
 | **`docker-bake.hcl`** | Déclare les trois images et, pour chacune, l'emplacement du cache (`cache/api`, `cache/moderation`, `cache/frontend`). |
 | **Dépôts `cache/`** | Conservent les couches déjà construites. Ils ne sont pas des images à déployer : ne pas les supprimer. |
 | **Images de base épinglées** | Les Dockerfile désignent `node` et `nginx-unprivileged` par leur empreinte (`@sha256:…`). Sans cela, une mise à jour de l'image sur Docker Hub invaliderait tout le cache. |
-| **Renouvellement hebdomadaire** | `build:images` donne la semaine en cours (`APK_REFRESH`, par exemple `2026-49`) au Dockerfile de l'interface. Sa couche `apk upgrade` est ainsi reconstruite une fois par semaine : sans cela, le cache la garderait figée et les correctifs du système n'arriveraient jamais. |
+| **Renouvellement quotidien** | `build:images` donne le jour en cours (`APK_REFRESH`, par exemple `2026-12-02`) aux Dockerfile des trois images. Leur couche `apk upgrade` est ainsi reconstruite une fois par jour : sans cela, le cache la garderait figée et les correctifs du système n'arriveraient jamais. |
 | **Étape `prod-deps`** | Dans les Dockerfile de l'API et de la modération, installe uniquement les dépendances de production. Elle ne change que si `package-lock.json` change. |
 
 Une couche n'est reconstruite que si les fichiers qu'elle utilise changent. Tant que `package-lock.json` est identique,

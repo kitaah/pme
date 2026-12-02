@@ -16,11 +16,11 @@ RUN npm run build
 FROM nginx/nginx-unprivileged:1.30.7-alpine@sha256:0c53a1f2890c3526bfd201440f0fd3970e5b78f80630f58284aad0d34b5ec7bd
 # L'image de base est publiee avec des paquets Alpine en retard sur leurs correctifs de securite (Trivy : brotli, curl, expat,
 # musl, zlib...). Mise a jour des paquets installes, puis retour a l'utilisateur sans privileges de l'image (uid 101).
-# APK_REFRESH change chaque semaine (voir docker-bake.hcl et build:images) : sans lui, le cache de construction du registre
+# APK_REFRESH change chaque jour (voir docker-bake.hcl et build:images) : sans lui, le cache de construction du registre
 # reutilise l'ancienne couche `apk upgrade` tant que l'image de base ne change pas, et les correctifs publies depuis ne sont jamais appliques.
 ARG APK_REFRESH=""
 USER root
-RUN : "semaine ${APK_REFRESH}" && apk upgrade --no-cache
+RUN : "jour ${APK_REFRESH}" && apk upgrade --no-cache
 USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html

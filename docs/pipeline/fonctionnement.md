@@ -62,7 +62,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 | **Un seul Docker pour l'intégration** | L'API et la modération partagent un démarrage de Docker-in-Docker. |
 | **Miroir d'images** | PostgreSQL et NATS sont téléchargés depuis le miroir de Google. |
 | **Construction parallèle** | Les trois images sont construites en même temps avec BuildKit, dans un seul job (`build:images`). |
-| **Cache de construction** | Les couches des images (notamment `npm ci`) sont conservées dans le registre GitLab, dans les dépôts `cache/`. Une couche n'est reconstruite que si ses fichiers changent. La couche `apk upgrade` de l'interface est renouvelée chaque semaine, pour recevoir les correctifs du système. |
+| **Cache de construction** | Les couches des images (notamment `npm ci`) sont conservées dans le registre GitLab, dans les dépôts `cache/`. Une couche n'est reconstruite que si ses fichiers changent. La couche `apk upgrade` des trois images est renouvelée chaque jour, pour recevoir les correctifs du système. |
 | **Images de base épinglées** | Les Dockerfile désignent `node` et `nginx-unprivileged` par leur empreinte (`@sha256:…`) et non par leur seule étiquette. Une mise à jour de l'image sur Docker Hub ne vide donc pas le cache de construction. |
 | **Dépendances de production à part** | Dans les Dockerfile de l'API et de la modération, les dépendances de production sont installées dans une étape dédiée, mise en cache tant que `package-lock.json` ne change pas. |
 | **Images officielles pour Trivy et Hadolint** | Les deux outils sont tirés du registre Docker, sans téléchargement depuis GitHub : moins de temps perdu et pas de panne due à ce site. Leur image est épinglée par son empreinte. |
@@ -121,7 +121,7 @@ chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans 
 | **`quality:sonar` refuse la branche** | L'offre gratuite n'analyse que la branche principale. |
 | **Un job est vert, mais son contrôle s'est arrêté en route** | Un bloc du script se terminait par `exit`, ce qui arrête tout le script avec succès. Ne jamais utiliser `exit` dans le script d'un job, mais `test "$status" -eq 0`. |
 | **`test:security:images` échoue sur Trivy** | Une faille grave est corrigeable : mettre à jour la dépendance ou l'image de base, sinon l'excuser dans `.trivyignore`. |
-| **`test:security:images` signale une faille du système (Alpine, nginx)** | L'image de base est en retard. Les paquets Alpine sont mis à jour chaque semaine à la construction. Pour nginx, la correction vient d'une nouvelle version de l'image de base : changer la version et l'empreinte dans `frontend/Dockerfile`. |
+| **`test:security:images` signale une faille du système (Alpine, nginx)** | L'image de base est en retard. Les paquets Alpine sont mis à jour chaque jour à la construction. Pour nginx, la correction vient d'une nouvelle version de l'image de base : changer la version et l'empreinte dans `frontend/Dockerfile`. |
 | **`build:images` dépasse 6 minutes** | Le cache de construction est vide ou périmé : relancer le job (`Retry`). |
 | **`test:image` ou `container-structure-test` échoue au téléchargement** | GitHub a refusé la requête : le téléchargement est déjà retenté trois fois, relancer le job. |
 | **`lint:code` échoue sur une complexité** | Une fonction dépasse 10 (cyclomatique) ou 15 (cognitive) : la découper. Voir [Lint du code](lint-code.md). |

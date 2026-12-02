@@ -13,8 +13,8 @@ variable "CACHE_REPO" {
   default = ""
 }
 
-# Semaine de la derniere mise a jour des paquets Alpine de l'image du frontend (ex. 2026-49). La CI la fixe a chaque pipeline :
-# la couche `apk upgrade` n'est refaite qu'une fois par semaine, et reste en cache le reste du temps. Vide en local.
+# Jour de la derniere mise a jour des paquets Alpine des trois images (ex. 2026-12-02). La CI la fixe a chaque pipeline :
+# la couche `apk upgrade` n'est refaite qu'une fois par jour, et reste en cache le reste du temps. Vide en local.
 variable "APK_REFRESH" {
   default = ""
 }
@@ -28,6 +28,7 @@ group "default" {
 target "api" {
   context    = "."
   dockerfile = "api/Dockerfile"
+  args       = { APK_REFRESH = APK_REFRESH }
   tags       = ["pme-api:${TAG}"]
   cache-from = CACHE_REPO != "" ? ["type=registry,ref=${CACHE_REPO}/api:buildcache"] : []
   cache-to   = CACHE_REPO != "" ? ["type=registry,ref=${CACHE_REPO}/api:buildcache,mode=max,ignore-error=true"] : []
@@ -36,6 +37,7 @@ target "api" {
 target "moderation" {
   context    = "."
   dockerfile = "moderation-service/Dockerfile"
+  args       = { APK_REFRESH = APK_REFRESH }
   tags       = ["pme-moderation:${TAG}"]
   cache-from = CACHE_REPO != "" ? ["type=registry,ref=${CACHE_REPO}/moderation:buildcache"] : []
   cache-to   = CACHE_REPO != "" ? ["type=registry,ref=${CACHE_REPO}/moderation:buildcache,mode=max,ignore-error=true"] : []
