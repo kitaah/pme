@@ -33,6 +33,8 @@ déploiement, pour qu'on les lance en connaissance de cause.
 
 | Commande | Quand l'utiliser |
 |---|---|
+| **`make vm-create`** | Créer la VM avec Terraform, la première fois ou après une suppression. Elle est ensuite vide : enchaîner avec `make vm-deploy` |
+| **`make vm-destroy`** | Supprimer la VM et ses disques, contenu compris (confirmation demandée) |
 | **`make vm-start`** | Démarrer la VM. Elle attend que la VM réponde en SSH, puis la pile remonte seule |
 | **`make vm-status`** | Voir l'état de la VM, son adresse et les pods de l'application |
 | **`make vm-tunnel`** | Ouvrir le site dans le navigateur (laisser le terminal ouvert, `sudo` demandé) |
@@ -130,3 +132,4 @@ Les commandes se règlent en ligne de commande, comme les autres cibles du proje
   de mot de passe, dépannage
 - [Commandes make](../commandes-make.md) : la liste complète des commandes du projet
 - [Ansible](../outils/ansible.md) : la fiche de l'outil
+- [Terraform](../outils/terraform.md) : la fiche de l'outil qui crée la VM

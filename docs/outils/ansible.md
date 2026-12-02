@@ -76,6 +76,7 @@ vm -> cluster: "make deploy"
 
 ## Rôle dans le projet
 
+- Il prend le relais de Terraform, qui a créé la VM (voir [Terraform](terraform.md)).
 - Il crée sur la VM tout ce que le projet exige : Docker avec buildx, kubectl, Minikube, Helm, le pare-feu qui ne laisse
   entrer que SSH.
 - Il récupère le code depuis GitLab avec un jeton de déploiement en lecture seule, écrit le `.env` depuis le Vault, puis
@@ -100,7 +101,7 @@ vm -> cluster: "make deploy"
 | **`ansible/group_vars/all/vault.yml`** | Les secrets, chiffrés avec Ansible Vault. |
 | **`ansible/vault.exemple.yml`** | Le modèle du fichier de secrets, sans valeur réelle. Inutile pour ce projet (le fichier chiffré est dans le dépôt) : il sert à reproduire la mise en place dans un autre projet. |
 | **`ansible/roles/base/`**<br>**`ansible/roles/application/`**<br>**`ansible/roles/verification/`** | Les tâches de chaque rôle ; `application` contient aussi les modèles du `.env` et du service de relance. |
-| **`ansible/vm/user-data.yaml`** | La configuration cloud-init de la VM : utilisateur, clé SSH, paquets. |
+| **`ansible/vm/user-data.yaml`** | La configuration cloud-init de la VM : utilisateur, clé SSH, paquets. Lu par Terraform à la création de la VM, pas par Ansible. |
 
 ## Commandes essentielles
 
@@ -130,6 +131,7 @@ vm -> cluster: "make deploy"
 
 - [Documentation d'Ansible](https://docs.ansible.com/)
 - [Ansible Vault](https://docs.ansible.com/ansible/latest/vault_guide/index.html)
-- [Déploiement sur une VM avec Ansible](../deploiement/vm-ansible.md), la procédure complète du projet
+- [Déploiement sur une VM avec Terraform et Ansible](../deploiement/vm-ansible.md), la procédure complète du projet
+- [Terraform](terraform.md), l'outil qui crée la VM sur laquelle Ansible travaille
 - [Usage courant de la VM](../deploiement/usage-courant.md), les commandes `make vm-*` au quotidien
 - [Minikube](minikube.md), le cluster que le playbook crée sur la VM

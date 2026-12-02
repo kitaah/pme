@@ -1,16 +1,17 @@
-# Déploiement sur une VM avec Ansible
+# Déploiement sur une VM avec Terraform et Ansible
 
 ## Fiche d'identité
 
 | Information | Détail |
 |---|---|
 | **Rôle** | Déployer la pile complète (API, modération, frontend, Keycloak, PostgreSQL, NATS, Garage, observabilité) sur une machine virtuelle, de façon reproductible |
-| **Machine cible** | Une machine virtuelle locale `pme-vm` (Ubuntu 24.04), créée avec KVM et libvirt |
+| **Machine cible** | Une machine virtuelle locale `pme-vm` (Ubuntu 24.04), sous KVM et libvirt |
+| **Outil de création de la VM** | [Terraform](https://developer.hashicorp.com/terraform), lancé depuis l'ordinateur |
 | **Outil de déploiement** | [Ansible](https://docs.ansible.com/), lancé depuis l'ordinateur |
 | **Exécution sur la VM** | Minikube avec le pilote Docker : mêmes manifestes `k8s/`, mêmes cibles `make` que sur l'ordinateur |
-| **Dossier** | `ansible/` à la racine du dépôt |
+| **Dossiers** | `infra/terraform/` (création de la VM) et `ansible/` (déploiement), à la racine du dépôt |
 | **Statut de cette page** | Création de la VM, préparation d'Ansible, déploiement, accès au site, travail en équipe, changement de mot de passe et annexe pour un autre projet. Les points listés en fin de page restent à compléter |
-| **Fiche outil** | [Ansible](../outils/ansible.md) |
+| **Fiches outils** | [Terraform](../outils/terraform.md) et [Ansible](../outils/ansible.md) |
 | **Au quotidien** | [Usage courant de la VM](usage-courant.md) : démarrer, arrêter, mettre à jour, dépanner |
 
 ## Description
@@ -24,10 +25,15 @@ Une étape oubliée donne une machine qui ne ressemble pas à la précédente.
 
 **La réponse : décrire la machine et son installation dans des fichiers.**
 
-- **La VM** est créée par quelques commandes, à partir d'une image officielle et d'un fichier de configuration versionné
-  (`ansible/vm/user-data.yaml`).
+- **La VM** est décrite dans des fichiers Terraform (`infra/terraform/`) : l'image officielle d'Ubuntu, la taille du
+  disque, la mémoire, les processeurs, le réseau, et le fichier de configuration du premier démarrage
+  (`ansible/vm/user-data.yaml`). Une commande, `terraform apply`, crée la VM ; `terraform destroy` la supprime.
 - **Son installation** est décrite dans un *playbook* Ansible (`ansible/playbook.yml`), relançable autant de fois que
   nécessaire : une tâche déjà réalisée n'est pas refaite.
+
+**Qui fait quoi.**
+Terraform crée la machine, puis s'arrête dès qu'elle répond. Ansible la configure et y déploie la pile. Les deux outils
+se lancent depuis l'ordinateur et se partagent le travail sans se marcher dessus.
 
 **Pourquoi une VM sur l'ordinateur et pas un vrai serveur.**
 Les runners de GitLab ne peuvent pas joindre une machine placée derrière le réseau de l'ordinateur. Le déploiement est donc lancé
@@ -40,7 +46,10 @@ Ansible garantit que le déploiement est reproductible.
 |---|---|
 | **Ansible** | Outil qui configure des machines à distance en SSH, à partir de fichiers YAML. Rien n'est installé sur la machine cible : seul SSH et Python y sont nécessaires. |
 | **ansible-vault** | Commande d'Ansible qui chiffre un fichier de secrets avec un mot de passe. Le fichier chiffré peut être versionné sans risque. |
+| **AppArmor** | Mécanisme de sécurité de Linux qui limite les fichiers auxquels un programme peut accéder. Sous Mint et Ubuntu, il encadre les machines virtuelles lancées par libvirt. |
 | **cloud-init** | Programme présent dans les images « cloud » d'Ubuntu. Au premier démarrage, il lit un fichier de configuration (`user-data`) : nom de la machine, utilisateur, clé SSH, paquets. |
+| **Fichier d'état** | Fichier (`terraform.tfstate`) où Terraform note ce qu'il a créé. Il est propre à l'ordinateur et n'est jamais versionné. |
+| **Fournisseur (provider)** | Module de Terraform qui sait parler à un système précis. Ici, `dmacvicar/libvirt`, pour libvirt. |
 | **Image cloud** | Disque Ubuntu préinstallé, prévu pour être configuré par cloud-init. Elle n'a ni mot de passe ni utilisateur avant ce passage. |
 | **Inventaire** | Fichier qui liste les machines que le playbook doit configurer, avec leur adresse. |
 | **Jeton de déploiement** | Identifiant et mot de passe générés par GitLab pour un projet, avec un droit limité (ici la lecture du dépôt). Il n'appartient à aucune personne. |
@@ -49,9 +58,11 @@ Ansible garantit que le déploiement est reproductible.
 | **NAT** | Réseau privé où les machines sortent sur Internet par l'adresse de l'ordinateur, sans être joignables de l'extérieur. |
 | **pipx** | Outil qui installe un programme Python dans son propre environnement isolé, sans toucher au Python du système. |
 | **Playbook** | Fichier YAML qui décrit, dans l'ordre, ce qu'Ansible doit faire sur les machines. |
+| **Pool de stockage** | Dossier géré par libvirt, où il range les disques des machines virtuelles. Sur cet ordinateur, le pool `images` pointe sur `/var/lib/libvirt/images`. |
 | **qcow2** | Format de disque virtuel qui n'occupe sur l'ordinateur que l'espace réellement utilisé. |
 | **Rôle** | Dossier Ansible qui regroupe les tâches d'un même thème (`base`, `application`, `verification`). |
 | **SSH** | Protocole de connexion sécurisée à une machine distante, par clé plutôt que par mot de passe. |
+| **Terraform** | Outil qui crée une infrastructure (ici une machine virtuelle) à partir de fichiers qui la décrivent, et qui sait la supprimer. |
 | **Tunnel SSH** | Connexion SSH qui fait arriver un port de l'ordinateur sur un port de la machine distante : ici, les ports 80 et 443 du navigateur sur ceux de la VM. |
 
 ## Caractéristiques de la VM
@@ -74,7 +85,8 @@ Docker dans la VM ne demande pas de virtualisation imbriquée : seuls des conten
 |---|---|
 | **Ordinateur** | Linux (Mint 22 ou Ubuntu 24.04), 16 Go de mémoire ou plus, 6 processeurs ou plus conseillés, virtualisation matérielle activée, environ 45 Go d'espace disque libre |
 | **Mot de passe Vault** | Celui du groupe (`pme` dans ce POC) : il déchiffre le fichier de secrets déjà présent dans le dépôt |
-| **Dépôt** | Cloné sur l'ordinateur, avec le dossier `ansible/` (rôles, secrets chiffrés et `ansible/vm/user-data.yaml`) |
+| **Dépôt** | Cloné sur l'ordinateur, avec le dossier `ansible/` (rôles, secrets chiffrés et `ansible/vm/user-data.yaml`) et le dossier `infra/terraform/` |
+| **Terraform** | Installé à l'étape 7 de la partie 1 |
 | **Connexion Internet** | Pour télécharger l'image Ubuntu, Docker, Kubernetes, minikube, Istio et les images de conteneurs |
 
 ## Partie 1 : créer la VM
@@ -109,17 +121,14 @@ Si le dernier résultat est `0`, activer la virtualisation dans le BIOS (Intel V
 ### Étape 2 : installer les outils de virtualisation
 
 ```bash
-sudo apt install -y qemu-kvm qemu-utils libvirt-daemon-system libvirt-clients virtinst libosinfo-bin
+sudo apt install -y qemu-kvm libvirt-daemon-system libvirt-clients
 sudo usermod -aG libvirt,kvm "$USER"
 ```
 
 | Paquet | Rôle |
 |---|---|
 | `qemu-kvm` | Le moteur de virtualisation |
-| `qemu-utils` | Fournit `qemu-img`, qui crée les disques |
 | `libvirt-daemon-system` et `libvirt-clients` | Le service libvirt et la commande `virsh` |
-| `virtinst` | Fournit `virt-install`, qui crée la VM |
-| `libosinfo-bin` | Fournit `osinfo-query`, qui liste les systèmes connus de `virt-install` |
 
 `usermod` ajoute ton compte aux groupes `libvirt` et `kvm`, ce qui permet d'utiliser `virsh` sans `sudo`.
 
@@ -139,7 +148,7 @@ La liste doit contenir `libvirt` et `kvm`.
 
 ```bash
 virsh --connect qemu:///system net-list --all
-osinfo-query os | grep ubuntu24.04
+virsh --connect qemu:///system pool-list --all
 ```
 
 - Le réseau `default` doit apparaître avec l'état `active`. S'il est inactif :
@@ -149,7 +158,10 @@ osinfo-query os | grep ubuntu24.04
   virsh --connect qemu:///system net-autostart default
   ```
 
-- La deuxième commande doit afficher une ligne `ubuntu24.04`.
+- La deuxième commande doit afficher un pool actif qui pointe sur `/var/lib/libvirt/images`. Sur l'ordinateur de ce
+  projet, il s'appelle `images`, et c'est ce nom que lit `infra/terraform/main.tf`. S'il porte un autre nom (`default`,
+  par exemple), remplacer `images` par ce nom dans les lignes `pool` et `base_volume_pool` de `main.tf`. Pour voir le
+  dossier d'un pool : `virsh --connect qemu:///system pool-dumpxml NOM_DU_POOL`.
 
 L'option `--connect qemu:///system` désigne le libvirt du système. Sans elle, `virsh` utilise un libvirt propre à
 l'utilisateur, où la VM et le réseau n'existent pas.
@@ -173,17 +185,17 @@ Si la clé a une phrase de passe, la charger une fois par session de travail pou
 ssh-add ~/.ssh/id_ed25519_deploy
 ```
 
-### Étape 5 : préparer le disque de la VM
+### Étape 5 : télécharger l'image de base
 
-Le disque de la VM s'appuie sur l'image officielle d'Ubuntu : l'image reste intacte, la VM n'écrit que ses propres
-modifications dans un second fichier.
+Terraform construit le disque de la VM à partir de l'image officielle d'Ubuntu : l'image reste intacte, la VM n'écrit que
+ses propres modifications dans un second fichier. L'image doit se trouver dans le dossier du pool de libvirt, sous le nom
+que lit `main.tf`.
 
 ```bash
 ( cd /var/lib/libvirt/images \
   && sudo curl -fLO https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img \
   && curl -fsSL https://cloud-images.ubuntu.com/noble/current/SHA256SUMS \
-     | grep ' \*\?noble-server-cloudimg-amd64.img$' | sudo sha256sum -c - \
-  && sudo qemu-img create -f qcow2 -F qcow2 -b noble-server-cloudimg-amd64.img pme-vm.qcow2 40G )
+     | grep ' \*\?noble-server-cloudimg-amd64.img$' | sudo sha256sum -c - )
 ```
 
 Les parenthèses lancent les commandes dans un sous-shell : le terminal reste dans le dossier où il était.
@@ -192,9 +204,14 @@ Les parenthèses lancent les commandes dans un sous-shell : le terminal reste da
 |---|---|
 | `curl -fLO ...` | Télécharge l'image (environ 600 Mo) dans le dossier des images de libvirt |
 | `curl ... SHA256SUMS ... sha256sum -c -` | Vérifie la somme de contrôle de l'image. Le résultat doit se terminer par `OK` (ou `Réussi` en français) |
-| `qemu-img create ... 40G` | Crée le disque `pme-vm.qcow2` de 40 Go maximum, qui prend peu de place au départ |
 
-Si la vérification de la somme de contrôle échoue, la chaîne s'arrête : le disque n'est pas créé. Supprimer l'image
+Vérifier que l'image est bien là. Le dossier n'est pas lisible sans `sudo` :
+
+```bash
+sudo ls -l /var/lib/libvirt/images/
+```
+
+Si la vérification de la somme de contrôle échoue, supprimer l'image
 (`sudo rm /var/lib/libvirt/images/noble-server-cloudimg-amd64.img`) et recommencer.
 
 ### Étape 6 : écrire le fichier cloud-init
@@ -221,7 +238,7 @@ runcmd:
 | `hostname` | Nom de la machine : `pme-vm` |
 | `users` | Crée le compte `deploy`, membre du groupe `sudo`, sans mot de passe pour `sudo` |
 | `ssh_authorized_keys` | Clé publique autorisée à se connecter à ce compte |
-| `packages` | Installe l'agent invité, qui permet à libvirt de lire l'adresse de la VM depuis l'intérieur |
+| `packages` | Installe l'agent invité de QEMU. Terraform ne s'en sert pas ici : il lit l'adresse de la VM auprès du réseau de libvirt |
 | `runcmd` | Démarre l'agent invité immédiatement |
 
 Remplacer `CLE_PUBLIQUE` par le contenu de la clé publique, depuis la racine du dépôt :
@@ -244,47 +261,84 @@ Ce fichier ne contient que la clé **publique** : il peut être versionné.
     `- ` suivi du contenu de **ta** clé publique (`cat ~/.ssh/id_ed25519_deploy.pub`). Sans cela, ta clé ne peut pas se
     connecter à la VM.
 
-### Étape 7 : créer et démarrer la VM
+### Étape 7 : installer Terraform et autoriser les disques de libvirt
 
-Depuis la **racine du dépôt** (le chemin de `user-data.yaml` est relatif) :
+Installer Terraform depuis le dépôt officiel de HashiCorp :
 
 ```bash
-virt-install --connect qemu:///system --name pme-vm \
-  --memory 8192 --vcpus 4 --os-variant ubuntu24.04 \
-  --disk /var/lib/libvirt/images/pme-vm.qcow2 --import \
-  --network network=default \
-  --channel unix,target.type=virtio,target.name=org.qemu.guest_agent.0 \
-  --cloud-init user-data=ansible/vm/user-data.yaml \
-  --noautoconsole
+sudo apt-get update && sudo apt-get install -y gnupg software-properties-common
+wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp.gpg
+echo "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com $(grep -oP '(?<=UBUNTU_CODENAME=).*' /etc/os-release) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt-get update && sudo apt-get install -y terraform
+terraform version
 ```
 
-| Option | Rôle |
+Ces commandes installent Terraform pour tout l'ordinateur : elles se lancent depuis n'importe quel dossier.
+
+Sous Linux Mint et Ubuntu, AppArmor encadre les machines virtuelles. Les disques que Terraform déclare par le pool de
+libvirt ne sont pas autorisés d'office : sans la règle suivante, QEMU refuse d'ouvrir le disque
+(`Could not open ... Permission denied`).
+
+```bash
+sudo mkdir -p /etc/apparmor.d/local/abstractions
+echo '/var/lib/libvirt/images/** rwk,' | sudo tee /etc/apparmor.d/local/abstractions/libvirt-qemu
+```
+
+Cette règle est un réglage de l'ordinateur, hors du dépôt : à faire une fois par ordinateur. Elle autorise les machines
+virtuelles à lire et écrire dans `/var/lib/libvirt/images/`, ce qui convient à un ordinateur de démonstration.
+
+### Étape 8 : créer la VM avec Terraform
+
+!!! warning "Une VM `pme-vm` créée à la main existe déjà ?"
+    Terraform ne reprend pas une VM créée avec `virt-install` : le nom `pme-vm` est pris, et `apply` échoue. La supprimer
+    d'abord, **avec son contenu** (cluster, données, comptes) : le déploiement sera à refaire à l'étape suivante.
+
+    ```bash
+    make vm-stop
+    virsh --connect qemu:///system destroy pme-vm
+    virsh --connect qemu:///system undefine pme-vm --remove-all-storage
+    virsh --connect qemu:///system list --all
+    ```
+
+    `destroy` peut répondre que la VM n'est pas en marche : ignorer. La liste doit ensuite être vide, et
+    `sudo ls /var/lib/libvirt/images/` ne doit plus contenir `pme-vm.qcow2`. L'image de base est conservée.
+
+Depuis la racine du dépôt :
+
+```bash
+make vm-create
+```
+
+| Étape de la commande | Rôle |
 |---|---|
-| `--name pme-vm` | Nom de la VM dans libvirt |
-| `--memory 8192 --vcpus 4` | 8 Go de mémoire et 4 processeurs |
-| `--os-variant ubuntu24.04` | Réglages adaptés à Ubuntu 24.04 |
-| `--disk ... --import` | Utilise le disque préparé à l'étape 5 sans lancer d'installation |
-| `--network network=default` | Branche la VM sur le réseau NAT `default` |
-| `--channel ...` | Canal de communication de l'agent invité |
-| `--cloud-init user-data=...` | Transmet le fichier de l'étape 6 |
-| `--noautoconsole` | Rend la main au terminal sans ouvrir de console |
+| `terraform init` | Télécharge le fournisseur libvirt, dans la version fixée par `.terraform.lock.hcl` |
+| `terraform apply` | Affiche le plan, puis crée la VM après confirmation. Le plan doit annoncer **3 ressources à créer** : le disque, le disque cloud-init et la VM. Répondre `yes`, puis compter une à deux minutes |
 
-### Étape 8 : relever l'adresse de la VM
+À la fin, Terraform affiche `Apply complete! Resources: 3 added` puis l'adresse de la VM, par exemple
+`vm_ip = "192.168.122.235"`. Les ressources sont décrites dans la fiche [Terraform](../outils/terraform.md).
 
-La VM a besoin d'une à deux minutes pour démarrer et appliquer cloud-init. Pendant ce temps, la commande peut ne rien
-afficher : la relancer un peu plus tard.
+!!! note "Les mêmes commandes, sans `make`"
+    `make vm-create` lance Terraform dans le dossier `infra/terraform`, d'où qu'on le lance. Pour utiliser Terraform
+    directement, se placer dans ce dossier (`cd infra/terraform`) puis lancer `terraform init`, `terraform plan` et
+    `terraform apply`. Lancé depuis la racine du dépôt, `terraform` ne trouve aucun fichier de configuration (il peut même y
+    créer un fichier `terraform.tfstate` vide, à supprimer).
+
+### Étape 9 : vérifier la VM et relever son adresse
+
+Terraform a déjà affiché l'adresse (`vm_ip`). Pour la retrouver et vérifier l'état de la VM :
 
 ```bash
-virsh --connect qemu:///system domifaddr pme-vm
-virsh --connect qemu:///system list
+virsh --connect qemu:///system list --all
+make vm-ip
 ```
 
-- `domifaddr` affiche l'adresse de la VM, par exemple `192.168.122.100/24`. Ne pas retenir le `/24`.
 - `list` doit montrer `pme-vm` à l'état `running`.
+- `make vm-ip` affiche l'adresse de la VM, par exemple `192.168.122.100`, demandée à libvirt.
 
-Une fois le dépôt récupéré, `make vm-ip` donne la même information plus simplement : elle affiche l'adresse sans le `/24`.
+La VM a besoin d'une à deux minutes pour terminer cloud-init après son démarrage. Si `make vm-ip` n'affiche rien, la
+relancer un peu plus tard.
 
-### Étape 9 : premier accès en SSH
+### Étape 10 : premier accès en SSH
 
 ```bash
 ssh -i ~/.ssh/id_ed25519_deploy deploy@ADRESSE_VM
@@ -296,10 +350,12 @@ ssh -i ~/.ssh/id_ed25519_deploy deploy@ADRESSE_VM
     l'étape précédente. Il n'y a aucun fichier à modifier : l'inventaire d'Ansible (`ansible/inventaire.ini`) est **généré** à
     partir de l'adresse donnée par libvirt, avec `make vm-inventaire` (lancé aussi par `make vm-deploy`).
 
-À la première connexion, SSH demande de confirmer l'empreinte de la VM : répondre `yes`. Le prompt doit devenir
+Si la VM a été recréée avec la même adresse, SSH affiche d'abord `REMOTE HOST IDENTIFICATION HAS CHANGED` : supprimer
+l'ancienne empreinte avec `ssh-keygen -R ADRESSE_VM`. À la première connexion, SSH demande de confirmer l'empreinte de la VM : répondre `yes`. Le prompt doit devenir
 `deploy@pme-vm:~$`. Vérifier la machine :
 
 ```bash
+cloud-init status --wait
 free -h
 nproc
 sudo whoami
@@ -308,6 +364,7 @@ exit
 
 | Résultat | Valeur attendue |
 |---|---|
+| `cloud-init status --wait` | `status: done` (la commande attend la fin de la configuration, jusqu'à une minute) |
 | `free -h` | Environ 7,8 Gi de mémoire |
 | `nproc` | `4` |
 | `sudo whoami` | `root`, sans demande de mot de passe |
@@ -315,15 +372,19 @@ exit
 `exit` ramène à l'ordinateur. **Les commandes Git et Ansible se lancent sur l'ordinateur, pas dans la VM** : le prompt
 doit commencer par ton nom d'utilisateur et le nom de l'ordinateur, pas par `deploy@pme-vm`.
 
-### Étape 10 : versionner le fichier cloud-init
+### Étape 11 : versionner les fichiers
 
 Depuis la racine du dépôt, sur la branche de travail :
 
 ```bash
 git branch --show-current
-git add ansible/vm/user-data.yaml
-git commit -m "feat(ansible): add the cloud-init file to create the deployment VM"
+git status
+git add ansible/vm/user-data.yaml infra/terraform
+git commit -m "feat(ansible): create the VM with Terraform and libvirt"
 ```
+
+`git status` ne doit lister ni `terraform.tfstate`, ni le dossier `.terraform/` : ils sont ignorés par
+`infra/terraform/.gitignore`. Le fichier `.terraform.lock.hcl`, lui, se versionne : il fixe la version du fournisseur.
 
 Le message suit la [convention de commits](../pipeline/convention-commits.md) : `ansible` fait partie des portées
 autorisées.
@@ -334,14 +395,22 @@ autorisées.
 |---|---|
 | Voir l'état | `virsh --connect qemu:///system list --all` |
 | Démarrer la VM | `virsh --connect qemu:///system start pme-vm`. La pile redémarre seule (service `pme-resume`), compter quelques minutes |
-| Démarrer la VM avec l'ordinateur | `virsh --connect qemu:///system autostart pme-vm` (facultatif : sans cela, la VM reste arrêtée après un redémarrage de l'ordinateur) |
+| Démarrer la VM avec l'ordinateur | `virsh --connect qemu:///system autostart pme-vm` (facultatif : sans cela, la VM reste arrêtée après un redémarrage de l'ordinateur). Terraform la décrit sans démarrage automatique : un `terraform apply` le retire |
 | Arrêter proprement la VM | `virsh --connect qemu:///system shutdown pme-vm` |
 | Prendre un instantané avant un test risqué | `virsh --connect qemu:///system snapshot-create-as pme-vm avant-test` (de préférence VM arrêtée) |
 | Revenir à l'instantané | `virsh --connect qemu:///system snapshot-revert pme-vm avant-test` |
-| Tout supprimer | `virsh --connect qemu:///system destroy pme-vm` puis `virsh --connect qemu:///system undefine pme-vm --remove-all-storage` |
+| Tout supprimer | `make vm-destroy` (confirmation demandée) |
+| Recréer une VM neuve | `make vm-create`, puis `make vm-deploy` |
 
-`destroy` coupe la VM (comme un arrêt brutal) ; `undefine --remove-all-storage` la supprime avec son disque, mais garde
-l'image de base. Le dossier `ansible/vm/` est versionné : il permet de recréer la VM à l'identique.
+`make vm-destroy` (donc `terraform destroy`) supprime la VM et ses disques, mais garde l'image de base. Les dossiers `infra/terraform/` et
+`ansible/vm/` sont versionnés : ils permettent de recréer la VM à l'identique. Une VM recréée est vide : il faut relancer
+`make vm-deploy`, puis importer de nouveau son certificat dans le navigateur.
+
+!!! warning "Attention"
+    Le fichier `infra/terraform/terraform.tfstate` est le registre de ce que Terraform a créé. Ne pas le supprimer : sans
+    lui, Terraform ne connaît plus la VM et `terraform apply` échoue, car le nom `pme-vm` est déjà pris. Après un
+    `make vm-stop`, un `terraform apply` redémarre la VM, car sa description dit qu'elle doit tourner. Avant de valider
+    un `apply`, lire le plan : la mention `must be replaced` annonce que la VM sera détruite puis recréée.
 
 Une fois le dossier `ansible/` en place, la section « Raccourcis `make` » ci-dessous remplace les commandes de démarrage et
 d'arrêt par des commandes plus courtes (`make vm-start`, `make vm-stop`).
@@ -354,6 +423,8 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 
 | Commande | Ce qu'elle fait |
 |---|---|
+| **`make vm-create`** | Crée la VM avec Terraform (`init`, puis `apply` : le plan est affiché, `yes` à confirmer). À faire une fois |
+| **`make vm-destroy`** | Supprime la VM et ses disques avec Terraform, contenu compris. Confirmation demandée |
 | **`make vm-start`** | Démarre la VM et attend qu'elle réponde en SSH. La pile remonte ensuite seule |
 | **`make vm-stop`** | Ferme le tunnel s'il est ouvert, arrête proprement la VM et attend qu'elle soit réellement arrêtée (message « VM pme-vm arrêtée ») |
 | **`make vm-ip`** | Affiche l'adresse de la VM, demandée à libvirt |
@@ -366,8 +437,8 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM. À lancer en cas de `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM. À lancer en cas de `CertificateExpired` ou de pods en erreur après une pause de la VM |
 
-La création de la VM, la réinitialisation des données et la suppression de la VM ne font volontairement pas partie de
-ces commandes : ce sont des opérations rares, décrites pas à pas dans cette page.
+La réinitialisation des données ne fait volontairement pas partie de ces commandes : c'est une opération rare, décrite
+pas à pas dans cette page.
 
 L'adresse de la VM (variable `ADRESSE_VM`) n'est saisie nulle part : elle est demandée à libvirt à chaque commande. La VM doit donc
 être démarrée. L'adresse peut aussi être donnée à la volée : `make vm-ssh ADRESSE_VM=192.168.122.100`.
@@ -450,7 +521,7 @@ Les tâches d'installation ne sont pas refaites si elles sont déjà réalisées
 | Fichier | Réglage | Valeur | Rôle |
 |---|---|---|---|
 | `ansible.cfg` | `inventory`, `remote_user`, `private_key_file` | `inventaire.ini`, `deploy`, `~/.ssh/id_ed25519_deploy` | Évite de répéter l'inventaire, l'utilisateur et la clé à chaque commande |
-| `ansible.cfg` | `host_key_checking` | `True` | Refuse une machine dont l'empreinte SSH n'a jamais été validée : se connecter une fois à la main (partie 1, étape 9) |
+| `ansible.cfg` | `host_key_checking` | `True` | Refuse une machine dont l'empreinte SSH n'a jamais été validée : se connecter une fois à la main (partie 1, étape 10) |
 | `ansible.cfg` | `ServerAliveInterval` | `30` | Garde la connexion SSH vivante pendant les longues tâches |
 | `inventaire.ini` | `ansible_host` | Adresse de la VM | Générée par `make vm-inventaire` : ne pas la modifier à la main |
 | `group_vars/all/vars.yml` | `repo_url` | `https://…@gitlab.com/kitaah/pme.git` | Dépôt cloné sur la VM : à adapter si le projet GitLab est différent |
@@ -487,7 +558,7 @@ pme-vm | SUCCESS => {
 | `Attempting to decrypt but no vault secrets found` | `--ask-vault-pass` oublié |
 | `Decryption failed` | Mauvais mot de passe Vault |
 | `Permission denied (publickey)` | Clé non chargée (`ssh-add ~/.ssh/id_ed25519_deploy`) ou différente de celle du `user-data` |
-| `Host key verification failed` | Première connexion jamais validée : se connecter une fois à la main (partie 1, étape 9) et répondre `yes` |
+| `Host key verification failed` | Première connexion jamais validée : se connecter une fois à la main (partie 1, étape 10) et répondre `yes` |
 | `Connection timed out` | VM arrêtée, ou adresse de `inventaire.ini` périmée : `make vm-start`, puis `make vm-inventaire` |
 
 ## Partie 3 : déployer la pile
@@ -876,13 +947,17 @@ affiche autre chose, le chiffrer avant (`ansible-vault encrypt group_vars/all/va
 
 | Symptôme | Cause | Solution |
 |---|---|---|
-| `osinfo-query: command not found` | Paquet absent | `sudo apt install -y libosinfo-bin` |
 | `virsh` : `Permission denied` ou `authentication failed` | Les groupes `libvirt` et `kvm` ne sont pas pris en compte | Redémarrer l'ordinateur, puis vérifier avec `id` |
-| `virt-install` ne trouve pas `user-data.yaml` | La commande n'est pas lancée depuis la racine du dépôt | `cd` vers la racine du dépôt, puis relancer |
+| `terraform` : `No configuration files` | `terraform` est lancé à la main hors de `infra/terraform` | Utiliser `make vm-create`, ou `cd infra/terraform` puis relancer. Supprimer le `terraform.tfstate` éventuellement créé à la racine |
+| `apply` : `can't find storage pool 'images'` | Le pool de stockage de libvirt porte un autre nom | `virsh --connect qemu:///system pool-list --all`, puis reporter le nom dans `main.tf` (étape 3 de la partie 1) |
+| `apply` : `Could not open ... Permission denied` | AppArmor n'autorise pas les disques de libvirt | Ajouter la règle de l'étape 7, puis `virsh --connect qemu:///system undefine pme-vm` (la VM ratée reste définie), puis relancer `make vm-create` |
+| `apply` : `domain 'pme-vm' already exists` | Une VM de ce nom existe déjà dans libvirt : un essai raté, ou une VM créée à la main | `virsh --connect qemu:///system destroy pme-vm`, puis `undefine pme-vm`, puis relancer. Ajouter `--remove-all-storage` seulement pour une VM créée à la main, dont les disques ne sont pas ceux de Terraform |
+| `apply` : `couldn't retrieve IP address` ou VM sans adresse | Le disque a déjà démarré avec une autre VM (autre carte réseau) | `make vm-destroy`, puis `make vm-create` : repartir de disques neufs |
 | `domifaddr` n'affiche rien | La VM démarre encore, ou l'agent invité n'est pas prêt | Attendre une à deux minutes et relancer |
 | `ssh` : `Connection refused` | cloud-init n'a pas fini | Attendre et réessayer |
-| `ssh` : `Permission denied (publickey)` | Clé publique mal copiée dans `user-data.yaml` | Corriger le fichier, supprimer la VM (« Tout supprimer »), puis la recréer (étapes 5, 7 et 8) |
+| `ssh` : `Permission denied (publickey)` | Clé publique mal copiée dans `user-data.yaml` | Corriger le fichier, supprimer la VM (`make vm-destroy`), puis la recréer avec `make vm-create` (étape 8) |
 | `ssh` : avertissement `REMOTE HOST IDENTIFICATION HAS CHANGED` | La VM a été recréée avec la même adresse | `ssh-keygen -R ADRESSE_VM`, puis se reconnecter |
+| `make vm-tunnel` : le même avertissement, ou la question sur l'empreinte posée à chaque fois | Le tunnel utilise `sudo ssh`, donc la liste des machines connues de `root`, distincte de la tienne | Répondre `yes` à la question (une seule fois par VM). Après une recréation de la VM : `sudo ssh-keygen -R ADRESSE_VM` |
 | `ansible-vault` : `Unable to read source file` | La commande est lancée hors du dossier `ansible/` | `cd ansible`, puis relancer |
 | Un mot de passe modifié dans le Vault ne change rien sur la VM | Le `.env` est écrit une seule fois et les volumes gardent les anciens comptes | Suivre la procédure « Changer un mot de passe après le premier déploiement » |
 | Avertissement de certificat dans le navigateur | Le certificat de la VM n'est pas importé, ou le navigateur n'a pas été redémarré | Importer `~/pme-vm/pme-ca.crt`, puis fermer et rouvrir le navigateur |
