@@ -593,4 +593,4 @@ release:
         --package "@semantic-release/git@${GIT_PLUGIN_VERSION}" \
         --package "@semantic-release/gitlab@${GITLAB_PLUGIN_VERSION}" \
         --package "conventional-changelog-conventionalcommits@${CONVENTIONALCOMMITS_PRESET_VERSION}" \
-fix(ci): fix cosign signing in sign:images job        semantic-release $FLAGS
+        semantic-release $FLAGS
