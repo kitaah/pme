@@ -49,3 +49,40 @@ vulnerabilities:
       reconstruction de l'image par l'éditeur.
       Validée par : [à compléter]. Ticket : [à compléter].
     expired_at: 2026-12-31
+
+  # docker.io/traefik:v3.7.11 (installé par Helm, chart 41.3.0)
+  - id: CVE-2026-88007
+    paths:
+      - "usr/local/bin/traefik"
+    statement: >-
+      Faille de Traefik v3.7.11 liée à la réutilisation de connexions NTLM vers un service de destination en HTTP/3, corrigée en
+      3.7.13. Ni HTTP/3 ni NTLM ne sont configurés dans k8s/traefik/values.yaml. La correction vient d'une montée de version du
+      chart Helm (TRAEFIK_CHART_VERSION) et de TRAEFIK_IMAGE_VERSION, à faire après la démonstration.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31
+
+  # quay.io/jetstack/cert-manager-{acmesolver,cainjector,controller,webhook}:v1.18.2 (installé par manifeste distant)
+  - id: CVE-2025-68121
+    paths:
+      - "app/cmd/acmesolver/acmesolver"
+      - "app/cmd/cainjector/cainjector"
+      - "app/cmd/controller/controller"
+      - "app/cmd/webhook/webhook"
+    statement: >-
+      Bibliothèque standard Go v1.24.4 dans les quatre exécutables de cert-manager v1.18.2, corrigée en 1.24.13. L'exécutable
+      acmesolver ne sert qu'aux défis ACME, et aucun émetteur ACME n'est configuré (émetteurs auto-signé et d'autorité locale
+      dans k8s/cert-manager/issuers.yaml). La correction vient d'une montée de version de cert-manager
+      (CERT_MANAGER_VERSION), à faire après la démonstration.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31
+
+  - id: CVE-2026-33186
+    paths:
+      - "app/cmd/controller/controller"
+      - "app/cmd/webhook/webhook"
+    statement: >-
+      Bibliothèque gRPC (google.golang.org/grpc) v1.69.2 dans les exécutables controller et webhook de cert-manager v1.18.2,
+      corrigée en 1.79.3. Contournement d'autorisation gRPC lié à la validation des chemins HTTP/2. La correction vient d'une
+      montée de version de cert-manager (CERT_MANAGER_VERSION), à faire après la démonstration.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31
