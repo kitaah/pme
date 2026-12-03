@@ -80,6 +80,7 @@ protègent la machine : un job trop gourmand est arrêté seul, au lieu de faire
 | **`privileged`** | `true` | Obligatoire pour Docker-in-Docker, utilisé par la construction des images et les tests d'intégration. |
 | **`memory`, `memory_swap`** | 6 Go | Plafond de mémoire de chaque job, sans mémoire d'échange supplémentaire. |
 | **`service_memory`, `service_memory_swap`** | 8 Go | Plafond du service Docker-in-Docker qui accompagne certains jobs. |
+| **`dns`** | `1.1.1.1`, `8.8.8.8` | DNS publics (Cloudflare, Google) pour les conteneurs des jobs : le DNS de la box ne résolvait pas `release-assets.githubusercontent.com` depuis les jobs, d'où l'échec de `test:image`. Les jobs ne voient que des noms de domaine publics, et les téléchargements restent vérifiés par HTTPS et par leur empreinte SHA-256. |
 | **`pull_policy`** | `if-not-present` | Une image déjà téléchargée n'est pas retéléchargée : seule la première pipeline est lente. |
 | **`--maxWorkers=4`** (dans `.gitlab-ci.yml`) | 4 | Jest et Vitest lancent par défaut presque autant de processus que de cœurs (une vingtaine ici), ce qui dépasse le plafond de 6 Go. |
 
@@ -205,6 +206,7 @@ dossier courant : elles se lancent depuis n'importe où.
         volumes = ["/cache"]
         volume_keep = false
         pull_policy = ["if-not-present"]
+        dns = ["1.1.1.1", "8.8.8.8"]
         shm_size = 0
         network_mtu = 0
         memory = "6g"
@@ -281,6 +283,7 @@ Quelques symptômes courants et leur remède :
 | **`The runner process was interrupted`** | Service redémarré pendant un job | Relancer le job (**Retry**). |
 | **Ordinateur gelé, processus tués par `earlyoom`** | Mémoire saturée | Baisser `concurrent` à 3 ou 2, arrêter Minikube pendant la pipeline. |
 | **Job arrêté après 5 minutes** | Ordinateur trop chargé | Baisser `concurrent`, fermer les applications gourmandes. |
+| **`Could not resolve host`** dans un job, alors que le nom se résout sur l'ordinateur | DNS de la box qui ne répond pas aux conteneurs des jobs | Vérifier `dns = ["1.1.1.1", "8.8.8.8"]` dans `config.toml`. Sur un réseau qui bloque les DNS extérieurs (entreprise, école), mettre la ligne en commentaire. |
 | **Avertissement `request_concurrency=1`** dans les logs | Réglage absent | Ajouter `request_concurrency = 4` dans `config.toml`. |
 
 !!! warning "Attention"
