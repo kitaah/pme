@@ -293,15 +293,27 @@ test:security:istio:
 # dans les rapports JSON). Les exceptions sont dans .trivyignore-third-party.yaml (format structure : une exception par paquet ou
 # executable, avec justification et expiration) ; ce fichier n'est lu que par ce job.
 # La liste des images est lue dans k8s/*.yaml (lignes `image:`), hors images du projet (pme-*) : une seule source, aucune liste a
-# tenir a jour. Les analyses se font l'une apres l'autre (verrou du cache de Trivy). Traefik et cert-manager, installes par Helm et
-# par manifeste, n'apparaissent pas dans k8s/ : ils ne sont pas couverts. Lance a chaque pipeline.
+# tenir a jour. Traefik et cert-manager, installes par Helm et par manifeste, n'apparaissent pas dans k8s/ : leurs images sont
+# ajoutees a la liste par le job. La version de cert-manager est lue dans le Makefile (CERT_MANAGER_VERSION) ; celle de Traefik
+# est TRAEFIK_IMAGE_VERSION ci-dessous, a changer avec TRAEFIK_CHART_VERSION (version de Traefik livree par le chart Helm).
+# Calico et metrics-server, fournis par Minikube, ne sont pas couverts. Les analyses se font l'une apres l'autre (verrou du cache
+# de Trivy). Lance a chaque pipeline.
 test:security:third-party:
   extends: test:security:dependencies
+  variables:
+    TRAEFIK_IMAGE_VERSION: v3.7.11 # Traefik livre par le chart Helm 41.3.0 (TRAEFIK_CHART_VERSION du Makefile)
   script:
-    # 1. Liste des images tierces des manifestes.
+    # 1. Liste des images tierces : celles des manifestes, puis Traefik (Helm) et les 4 images de cert-manager (manifeste distant).
     - |
       find k8s -name '*.yaml' -exec grep -hoE 'image: [^ ]+' {} + | sed 's/^image: //' | grep -v '^pme-' | sort -u > images-tierces.txt
       test -s images-tierces.txt
+      CERT_MANAGER_VERSION=$(sed -n 's/^CERT_MANAGER_VERSION ?= *//p' Makefile)
+      test -n "$CERT_MANAGER_VERSION"
+      {
+        echo "docker.io/traefik:$TRAEFIK_IMAGE_VERSION"
+        for component in controller webhook cainjector acmesolver; do echo "quay.io/jetstack/cert-manager-$component:$CERT_MANAGER_VERSION"; done
+      } >> images-tierces.txt
+      sort -u -o images-tierces.txt images-tierces.txt
       cat images-tierces.txt
     # 2. Base de vulnerabilites telechargee une fois, puis une analyse par image (HIGH et CRITICAL corrigeables), sans echec a ce stade.
     - trivy image --download-db-only
