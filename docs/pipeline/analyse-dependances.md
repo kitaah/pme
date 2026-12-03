@@ -71,19 +71,25 @@ conservées dans un rapport JSON par image, pour décider d'une montée de versi
 
 **Images tierces des manifestes.** Le job `test:security:third-party` analyse les images publiées par d'autres et déployées
 par les manifestes du dossier `k8s/` : PostgreSQL, Keycloak, NATS et son exporter, Garage, Grafana, Loki, Prometheus, Alloy et
-Adminer. Ces images reçoivent du trafic et des données, mais le projet ne les reconstruit pas. La règle est la même que pour
+Adminer. S'y ajoutent Traefik et cert-manager, qui ne sont pas dans `k8s/` mais exposent le cluster ou détiennent les clés
+TLS. Ces images reçoivent du trafic et des données, mais le projet ne les reconstruit pas. La règle est la même que pour
 Istio : une faille CRITICAL corrigeable fait échouer le job, les failles HIGH sont comptées dans le log et conservées dans un
 rapport JSON par image. Le correctif consiste à monter la version de l'image dans le manifeste.
 
-- **La liste des images n'est pas écrite dans la pipeline** : le job la lit dans les lignes `image:` de `k8s/*.yaml`, en
+- **La liste des images vient surtout des manifestes** : le job la lit dans les lignes `image:` de `k8s/*.yaml`, en
   ignorant les images du projet (`pme-*`), déjà analysées par `test:security:images`. Une image ajoutée à un manifeste est donc
   analysée sans autre modification.
+- **Traefik et cert-manager sont ajoutés par le job** : Traefik est installé par Helm et cert-manager par un manifeste
+  distant, donc leurs images ne figurent dans aucun fichier de `k8s/`. Le job ajoute les quatre images de cert-manager
+  (`controller`, `webhook`, `cainjector`, `acmesolver`), dont il lit la version dans le `Makefile`
+  (`CERT_MANAGER_VERSION`), et l'image de Traefik, dont la version est la variable `TRAEFIK_IMAGE_VERSION` du job.
 - **Exceptions ciblées** : les failles acceptées temporairement sont dans `.trivyignore-third-party.yaml`, un fichier au
   format structuré de Trivy lu par ce job seulement. Chaque entrée désigne un paquet du système de l'image (`purls`) ou un
   exécutable (`paths`), et non une image entière. Elle porte une justification, le validateur, un ticket de suivi et une date
   d'expiration (`expired_at`) : à cette date, l'exception cesse de s'appliquer et le job échoue de nouveau.
-- **Limite connue** : Traefik (installé par Helm) et cert-manager (installé par manifeste) ne figurent pas dans `k8s/` et ne
-  sont pas couverts par ce job.
+- **Limites connues** : la version de Traefik ne peut pas être lue automatiquement, car elle dépend du chart Helm. Quand
+  `TRAEFIK_CHART_VERSION` change dans le `Makefile`, il faut aussi changer `TRAEFIK_IMAGE_VERSION` dans `.gitlab-ci.yml`.
+  Calico et metrics-server, fournis par Minikube, ne sont pas couverts : en production, c'est l'hébergeur qui les fournit.
 
 !!! warning "Attention"
     Une nouvelle faille peut être publiée sans que le projet change. Le job la voit au prochain pipeline, dès que la

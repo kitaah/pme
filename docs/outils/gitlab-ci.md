@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Lance automatiquement les contrôles de qualité à chaque modification de la branche principale |
-| **Version** | Service GitLab.com, offre gratuite de 400 minutes de calcul par mois |
+| **Version** | Service GitLab.com, offre gratuite de 400 minutes de calcul par mois sur les runners partagés |
 | **Adresse en local** | Aucune : <https://gitlab.com/kitaah/pme> |
 
 ## Description
@@ -21,7 +21,7 @@ minutes plutôt qu'en démonstration.
 
 **Ce qu'est un job.**
 Un **job** est une tâche isolée, par exemple « lancer les tests de l'API ». Il s'exécute dans un conteneur neuf, sur
-une machine fournie par GitLab appelée **runner**. Rien ne subsiste d'un job à l'autre, hormis ce qui est explicitement
+une machine appelée **runner**, fournie par GitLab ou installée par l'équipe. Rien ne subsiste d'un job à l'autre, hormis ce qui est explicitement
 conservé : c'est ce qui rend les résultats reproductibles et indépendants de l'ordinateur de chacun.
 
 ```d2
@@ -63,7 +63,7 @@ Aucun job n'est manuel et aucun ne dépend des fichiers modifiés : chaque commi
 chaîne complète. Cela donne un résultat lisible d'un coup d'œil et ne laisse aucune image publiée sans avoir été contrôlée.
 La durée reste courte parce que les jobs sont indépendants et que les couches des images sont mises en cache dans le
 registre. Le quota de 400 minutes mensuelles se protège en groupant
-les modifications en peu de commits.
+les modifications en peu de commits, ou en exécutant les jobs sur un [runner auto-hébergé](../pipeline/runner-auto-heberge.md).
 
 **Les outils sont épinglés et vérifiés.**
 Trivy et Hadolint sont lancés depuis leur image officielle, désignée par son empreinte (`@sha256:…`). Les deux programmes
@@ -81,7 +81,7 @@ modifié sur le serveur d'origine serait détecté.
 | **Intégration continue (CI)** | Pratique qui consiste à contrôler automatiquement le code à chaque modification. |
 | **Job** | Tâche de la pipeline, par exemple « lancer les tests de l'API ». |
 | **Pipeline** | Ensemble des jobs lancés pour une même modification. |
-| **Runner** | Machine fournie par GitLab qui exécute les jobs. |
+| **Runner** | Machine qui exécute les jobs : un runner partagé fourni par GitLab, ou un runner auto-hébergé installé par l'équipe. |
 | **Service** | Conteneur auxiliaire démarré pendant un job, comme PostgreSQL ou NATS. |
 
 ## Rôle dans le projet
@@ -143,7 +143,8 @@ Chaque contrôle de la pipeline a son équivalent sur l'ordinateur, à lancer de
 
 !!! warning "Attention"
     Chaque pipeline consomme le quota gratuit de 400 minutes de calcul par mois. Une fois épuisé, plus aucun job ne
-    démarre avant le mois suivant : mieux vaut regrouper les corrections mineures en un seul envoi.
+    démarre avant le mois suivant : mieux vaut regrouper les corrections mineures en un seul envoi, ou utiliser un runner
+    auto-hébergé, qui n'est pas décompté.
 
 !!! tip "Astuce"
     Lancer le contrôle équivalent sur son ordinateur avant de pousser évite un aller-retour de plusieurs minutes et
@@ -152,5 +153,6 @@ Chaque contrôle de la pipeline a son équivalent sur l'ordinateur, à lancer de
 ## Pour aller plus loin
 
 - [Vue d'ensemble de la pipeline du projet](../pipeline/index.md)
+- [Runner GitLab auto-hébergé](../pipeline/runner-auto-heberge.md)
 - [Documentation de GitLab CI/CD](https://docs.gitlab.com/ci/)
 - [Référence du fichier `.gitlab-ci.yml`](https://docs.gitlab.com/ci/yaml/)

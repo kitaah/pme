@@ -5,9 +5,9 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Vérifie automatiquement la qualité du code et des images à chaque modification de la branche principale, publie les images vérifiées dans le registre GitLab, puis crée la version du projet |
-| **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt |
+| **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois sur les runners partagés), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt. Les jobs peuvent aussi tourner sur un [runner auto-hébergé](runner-auto-heberge.md), non décompté |
 | **Déclencheur** | Chaque commit ou fusion sur la branche principale (`main`) |
-| **Durée visée** | Moins de 5 minutes par pipeline, chaque job étant limité à 5 minutes (6 pour la construction des images) |
+| **Durée visée** | Moins de 5 minutes par pipeline sur les runners partagés (environ 7 minutes sur le runner auto-hébergé d'un ordinateur portable), chaque job étant limité à 5 minutes (6 pour la construction des images) |
 | **Nombre de jobs** | 21 jobs, répartis en 15 familles |
 
 ## Description
@@ -43,7 +43,7 @@ reconstruire. Enfin, la pipeline fournit un résultat prêt à déployer, ce qui
 | **Artefact** | Fichier produit par un job et conservé, comme un rapport de tests. |
 | **Job** | Tâche de la pipeline, par exemple « lancer les tests de l'API ». |
 | **Pipeline** | Ensemble des jobs lancés pour un commit. |
-| **Runner** | Machine de GitLab qui exécute les jobs. |
+| **Runner** | Machine qui exécute les jobs : celle de GitLab, ou un ordinateur de l'équipe (voir [Runner GitLab auto-hébergé](runner-auto-heberge.md)). |
 | **Seuil** | Limite à respecter, par exemple une couverture minimale. Si elle n'est pas atteinte, le job échoue. |
 
 ## Rôle dans le projet
@@ -127,7 +127,7 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`test:integration`** | Les 35 tests avec une vraie base et un vrai broker. |
 | **`test:security:dependencies`** | Les failles connues dans les dépendances, devDependencies comprises. |
 | **`test:security:istio`** | Les failles connues dans les 3 images d'Istio. Le job échoue sur une faille CRITICAL corrigeable. |
-| **`test:security:third-party`** | Les failles connues dans les images tierces des manifestes `k8s/` (PostgreSQL, Keycloak, NATS, Grafana…). Le job échoue sur une faille CRITICAL corrigeable. |
+| **`test:security:third-party`** | Les failles connues dans les images tierces des manifestes `k8s/` (PostgreSQL, Keycloak, NATS, Grafana…), ainsi que Traefik et cert-manager, installés hors de `k8s/`. Le job échoue sur une faille CRITICAL corrigeable. |
 | **`build:images`** | La construction des 3 images, une seule fois, déposées dans le registre sous une étiquette de travail. |
 | **`test:image`** | La structure des 3 images : 24 contrôles. Attend `build:images`. |
 | **`test:security:images`** | Les failles connues dans les 3 images. Attend `build:images` et tourne en même temps que `test:image`. |

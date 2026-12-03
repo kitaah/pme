@@ -58,7 +58,7 @@ développement compris. Ces derniers n'arrivent jamais en production, mais une f
 compromettre l'ordinateur d'un développeur ou la pipeline elle-même. L'analyse des **images d'Istio**
 (`test:security:istio`) surveille le maillage de services, dont les images ne sont pas reconstruites par le projet.
 L'analyse des **images tierces** (`test:security:third-party`) fait de même pour les images publiées par d'autres et déployées
-par les manifestes `k8s/` (PostgreSQL, Keycloak, NATS, Grafana…).
+par les manifestes `k8s/` (PostgreSQL, Keycloak, NATS, Grafana…), ainsi que Traefik et cert-manager, installés hors de `k8s/`.
 
 **Une image officielle, épinglée.**
 Dans la pipeline, Trivy n'est pas téléchargé comme un programme : le job démarre dans l'image officielle de Trivy. Cela

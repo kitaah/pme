@@ -26,8 +26,9 @@ peut en consommer une quinzaine. Quelques jours de travail avec des corrections 
 quota. Une fois épuisé, plus aucun job ne démarre jusqu'au renouvellement mensuel.
 
 **La solution : exécuter les jobs sur sa propre machine.**
-Le temps de calcul d'un runner auto-hébergé n'est pas décompté. Le projet utilise donc un runner installé sur un
-ordinateur de l'équipe, qui exécute exactement la même pipeline, sans modification des jobs.
+Le temps de calcul d'un runner auto-hébergé n'est pas décompté. Pendant le développement, le projet utilise donc un
+runner installé sur un ordinateur de l'équipe, qui exécute exactement la même pipeline, sans modification des jobs. Pour la
+démonstration, la pipeline repasse sur les runners partagés de GitLab (voir la dernière section).
 
 **Comment il fonctionne.**
 
@@ -106,7 +107,7 @@ secondes.
 
 ## Rôle dans le projet
 
-- Il exécute toute la pipeline sur l'ordinateur de l'équipe, sans modifier un seul job.
+- Pendant le développement, il exécute toute la pipeline sur l'ordinateur de l'équipe, sans modifier un seul job.
 - Il supprime la dépendance au quota de 400 minutes : on peut relancer une pipeline autant de fois que nécessaire.
 - Il se désactive en quelques clics pour revenir aux runners partagés, par exemple pour la démonstration.
 - Sans lui, une fois le quota épuisé, plus aucune pipeline ne tourne avant le mois suivant.
