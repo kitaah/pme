@@ -1,5 +1,8 @@
 # Ansible
 
+!!! note "Sans Terraform"
+    Pour une VM créée à la main avec `virt-install`, voir la fiche [Ansible (sans Terraform)](ansible-sans-terraform.md).
+
 ## Fiche d'identité
 
 | Information | Détail |

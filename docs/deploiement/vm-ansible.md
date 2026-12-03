@@ -1,5 +1,8 @@
 # Déploiement sur une VM avec Terraform et Ansible
 
+!!! note "Sans Terraform"
+    Une version qui crée la VM à la main, sans Terraform, existe : [Déploiement sur une VM avec Ansible (sans Terraform)](vm-ansible-sans-terraform.md). Seule la création de la VM (partie 1) diffère.
+
 ## Fiche d'identité
 
 | Information | Détail |

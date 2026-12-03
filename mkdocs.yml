@@ -40,6 +40,7 @@ nav:
       - Adminer: outils/adminer.md
       - Alloy: outils/alloy.md
       - Ansible: outils/ansible.md
+      - Ansible (sans Terraform): outils/ansible-sans-terraform.md
       - Calico: outils/calico.md
       - cert-manager: outils/cert-manager.md
       - container-structure-test: outils/container-structure-test.md
@@ -91,9 +92,9 @@ nav:
           - Tests de performance: pipeline/tests-performance.md
           - Analyse SonarCloud: pipeline/analyse-sonarcloud.md
       - Versions et release: pipeline/versions-et-release.md
-      - Runner GitLab auto-hébergé: pipeline/runner-auto-heberge.md
   - Déploiement:
       - VM, Terraform et Ansible: deploiement/vm-ansible.md
+      - VM et Ansible, sans Terraform: deploiement/vm-ansible-sans-terraform.md
       - Usage courant de la VM: deploiement/usage-courant.md
   - Sécurité:
       - Vue d'ensemble: securite/index.md
