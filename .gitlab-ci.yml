@@ -299,7 +299,7 @@ test:security:third-party:
   script:
     # 1. Liste des images tierces des manifestes.
     - |
-      grep -rhoE 'image: [^ ]+' k8s --include='*.yaml' | sed 's/^image: //' | grep -v '^pme-' | sort -u > images-tierces.txt
+      find k8s -name '*.yaml' -exec grep -hoE 'image: [^ ]+' {} + | sed 's/^image: //' | grep -v '^pme-' | sort -u > images-tierces.txt
       test -s images-tierces.txt
       cat images-tierces.txt
     # 2. Base de vulnerabilites telechargee une fois, puis une analyse par image (HIGH et CRITICAL corrigeables), sans echec a ce stade.
