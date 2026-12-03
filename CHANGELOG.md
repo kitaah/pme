@@ -1,3 +1,15 @@
+## [0.4.0](https://gitlab.com/kitaah/pme/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+### Features
+
+* **ci:** scan the third-party images of the manifests with Trivy ([9e72e4e](https://gitlab.com/kitaah/pme/commit/9e72e4ef10e5b6e7066d8eac1f929a2b5bcbb685))
+
+### Bug Fixes
+
+* **ci:** apply the third-party Trivy ignore file in the convert step ([49102dc](https://gitlab.com/kitaah/pme/commit/49102dc68bb4dbb34fe4423f379bcf1ca7bf9598))
+* **ci:** read the third-party images with find for the BusyBox grep ([f675494](https://gitlab.com/kitaah/pme/commit/f675494dad78190ffb48b171cfeae997fb23e010))
+* **ci:** restore the exporter, brotli and gosu Trivy exceptions, drop the Keycloak one ([925cc25](https://gitlab.com/kitaah/pme/commit/925cc250020d831fd81931f2590230ab41a5af24))
+
 ## [0.3.0](https://gitlab.com/kitaah/pme/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 ### Features
