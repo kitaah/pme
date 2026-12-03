@@ -45,6 +45,7 @@ nav:
       - cert-manager: outils/cert-manager.md
       - container-structure-test: outils/container-structure-test.md
       - Garage: outils/garage.md
+      - gitleaks: outils/gitleaks.md
       - GitLab CI: outils/gitlab-ci.md
       - Grafana: outils/grafana.md
       - Helm: outils/helm.md
@@ -86,6 +87,7 @@ nav:
           - Lint YAML: pipeline/lint-yaml.md
           - Convention de commits: pipeline/convention-commits.md
           - Contrôle des Dockerfile: pipeline/controle-dockerfile.md
+          - Recherche de secrets: pipeline/recherche-secrets.md
           - Analyse des dépendances: pipeline/analyse-dependances.md
           - Tests des images Docker: pipeline/tests-images.md
           - Publication des images: pipeline/publication-images.md

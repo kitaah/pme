@@ -8,7 +8,7 @@
 | **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois sur les runners partagés), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt. Les jobs peuvent aussi tourner sur un [runner auto-hébergé](runner-auto-heberge.md), non décompté |
 | **Déclencheur** | Chaque commit ou fusion sur la branche principale (`main`) |
 | **Durée visée** | Moins de 5 minutes par pipeline sur les runners partagés (environ 7 minutes sur le runner auto-hébergé d'un ordinateur portable), chaque job étant limité à 5 minutes (6 pour la construction des images) |
-| **Nombre de jobs** | 21 jobs, répartis en 15 familles |
+| **Nombre de jobs** | 22 jobs, répartis en 15 familles |
 
 ## Description
 
@@ -89,8 +89,10 @@ jobs: "Jobs lancés ensemble" {
   lintyaml: "Lint YAML" {class: boite}
   lintcommits: "Lint des\nmessages de commit" {class: boite}
   hadolint: "Contrôle des\nDockerfile" {class: boite}
+  secrets: "Recherche\nde secrets" {class: boite}
   dependances: "Analyse des\ndépendances" {class: boite}
   istio: "Analyse des\nimages d'Istio" {class: boite}
+  tierces: "Analyse des\nimages tierces" {class: boite}
   integration: "Tests\nd'intégration" {class: boite}
   performance: "Tests de\nperformance" {class: boite}
 }
@@ -125,6 +127,7 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`lint:dockerfile`** | Les bonnes pratiques des 4 Dockerfile du projet. |
 | **`lint:commits`** | Le format des messages de commit de l'envoi (Conventional Commits), indispensable au calcul de la version. |
 | **`test:integration`** | Les 35 tests avec une vraie base et un vrai broker. |
+| **`test:security:secrets`** | Les secrets oubliés dans le code (clés, jetons, mots de passe), avec [gitleaks](recherche-secrets.md) et les règles de `.gitleaks.toml`. Le job échoue sur le premier secret trouvé ; sa valeur est masquée dans le journal et dans le rapport. |
 | **`test:security:dependencies`** | Les failles connues dans les dépendances, devDependencies comprises. |
 | **`test:security:istio`** | Les failles connues dans les 3 images d'Istio. Le job échoue sur une faille CRITICAL corrigeable. |
 | **`test:security:third-party`** | Les failles connues dans les images tierces des manifestes `k8s/` (PostgreSQL, Keycloak, NATS, Grafana…), ainsi que Traefik et cert-manager, installés hors de `k8s/`. Le job échoue sur une faille CRITICAL corrigeable. |
@@ -164,6 +167,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Lint YAML](lint-yaml.md)** | Les règles yamllint appliquées aux fichiers YAML. |
 | **[Convention de commits](convention-commits.md)** | Le format des messages de commit, ses types, ses portées, et sa vérification. |
 | **[Contrôle des Dockerfile](controle-dockerfile.md)** | Les règles Hadolint appliquées aux 4 Dockerfile. |
+| **[Recherche de secrets](recherche-secrets.md)** | La recherche gitleaks des secrets oubliés dans le code, et ses exceptions. |
 | **[Analyse des dépendances](analyse-dependances.md)** | La recherche de failles dans les `package-lock.json` et dans les images d'Istio. |
 | **[Tests des images Docker](tests-images.md)** | La construction des images, les 24 contrôles de structure et l'analyse Trivy. |
 | **[Publication des images](publication-images.md)** | Le dépôt des images vérifiées dans le registre GitLab. |
@@ -175,18 +179,17 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 ## Contrôles prévus
 
 D'autres contrôles existent déjà sur l'ordinateur de chaque développeur. Ils seront ajoutés à la pipeline, un par un.
-Le lint du code, la complexité, la mise en forme et le lint YAML y sont déjà.
+Le lint du code, la complexité, la mise en forme, le lint YAML et la recherche de secrets (gitleaks) y sont déjà.
 
 | Contrôle | Commande locale |
 |---|---|
 | **Manifestes Kubernetes (kubeconform)** | `make lint-k8s` |
-| **Secrets oubliés dans le code (gitleaks)** | `make secrets-scan` |
 | **Dépendances vulnérables (npm audit)** | `make audit` |
 | **Tous les contrôles, y compris ceux déjà dans la pipeline** | `make quality` |
 
 !!! note "À savoir"
     La pipeline ne trie pas les commits selon les fichiers modifiés : un commit qui ne touche que la documentation
-    lance les vingt et un jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
+    lance les vingt-deux jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
     un seul commit reste donc la façon la plus simple d'économiser des minutes.
 
 !!! warning "Attention"

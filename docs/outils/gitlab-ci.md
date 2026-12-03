@@ -86,8 +86,8 @@ modifié sur le serveur d'origine serait détecté.
 
 ## Rôle dans le projet
 
-- Il exécute les vingt et un jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
-  typage, Prettier), lint YAML, lint des messages de commit, lint des Dockerfile, tests d'intégration, analyse des dépendances, analyse des images
+- Il exécute les vingt-deux jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
+  typage, Prettier), lint YAML, lint des messages de commit, lint des Dockerfile, recherche de secrets, tests d'intégration, analyse des dépendances, analyse des images
   d'Istio, construction, contrôle (structure et failles) et publication des images, tests de performance, création de la version.
 - Ses jobs suivent la forme `<famille>:<détail>` : `lint:`, `test:`, `build:`, `publish:` et `quality:`. Le job `release` fait exception : il est seul de sa famille.
 - Il ne se déclenche que sur la branche principale, et lance tous les jobs à chaque pipeline, sans lancement manuel.
@@ -115,6 +115,7 @@ Le détail de chaque contrôle est décrit dans la [vue d'ensemble de la pipelin
 | **`.releaserc.json`** | Configure le calcul de la version et la release (`release`). |
 | **`<module>/eslint.config.mjs`** | Règle ESLint de chaque module, dont les seuils de complexité. |
 | **`.trivyignore`** | Liste les failles acceptées temporairement, avec leur date d'expiration. |
+| **`.gitleaks.toml`** | Règle la recherche de secrets (`test:security:secrets`), partagé avec `make secrets-scan`. |
 | **`scripts/perf-ci.sh`** | Enchaîne le démarrage de l'API et le test de performance. |
 | **`tests/`** | Contient les contrôles d'images et les scénarios de performance. |
 

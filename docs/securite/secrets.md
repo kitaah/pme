@@ -8,7 +8,7 @@
 | **Outil** | [Sealed Secrets](../outils/sealed-secrets.md) 0.41.2, de Bitnami |
 | **Secrets gérés** | 16 valeurs : accès d'administration à PostgreSQL, à NATS, à l'administration de Keycloak et de Grafana, les quatre mots de passe des comptes PostgreSQL de service, et les quatre secrets du stockage des photos (Garage) |
 | **Source locale** | Le fichier `.env`, jamais versionné |
-| **Contrôle automatique** | gitleaks, par `make secrets-scan` |
+| **Contrôle automatique** | gitleaks, dans la pipeline (`test:security:secrets`, bloquant) et en local par `make secrets-scan` |
 
 ## Description
 
@@ -69,7 +69,7 @@ etapes: "" {
 |---|---|
 | **base64** | Codage qui transforme des données en texte. Réversible par n'importe qui : ce n'est pas du chiffrement. |
 | **Chiffrement asymétrique** | Procédé à deux clés : l'une chiffre et peut être publique, l'autre déchiffre et reste secrète. |
-| **gitleaks** | Outil qui parcourt un dépôt à la recherche de secrets oubliés. |
+| **gitleaks** | Outil qui parcourt un dépôt à la recherche de secrets oubliés (voir sa [fiche](../outils/gitleaks.md)). |
 | **kubeseal** | Programme qui chiffre un Secret avec la clé publique du contrôleur. |
 | **Secret** | Objet Kubernetes qui porte des valeurs sensibles et les expose aux pods. |
 
@@ -98,9 +98,16 @@ etapes: "" {
 | **Aucun affichage** | `make seal` confirme la mise à jour sans jamais afficher les valeurs. |
 
 **La recherche de secrets oubliés**
-`make secrets-scan` passe gitleaks sur tout le dépôt. L'outil connaît les formes habituelles de clés et de jetons et
-signale ce qui y ressemble. Deux fichiers sont volontairement écartés de la recherche : le modèle `env.example` et le
-realm de Keycloak, qui contiennent des valeurs de démonstration sans portée réelle.
+gitleaks connaît les formes habituelles de clés et de jetons et signale ce qui y ressemble. Le job
+`test:security:secrets` le lance à chaque pipeline sur les fichiers du commit : un secret trouvé bloque la pipeline, et sa
+valeur est masquée dans le journal et dans le rapport. `make secrets-scan` fait la même recherche en local, avant l'envoi
+du code. Les exceptions, dans `.gitleaks.toml`, sont limitées et justifiées :
+
+- le modèle `.env.example` et le realm de Keycloak, qui contiennent des valeurs de démonstration sans portée réelle ;
+- les fichiers `*-sealed.yaml`, chiffrés par Sealed Secrets : publiables par conception, seul le contrôleur du cluster
+  peut les déchiffrer ;
+- les lignes qui lisent une variable d'environnement (`env.S3_SECRET_KEY`, par exemple) : c'est un nom de variable,
+  pas une valeur.
 
 **Dans la pipeline**
 Les valeurs sensibles de la CI ne sont pas dans le dépôt : le jeton SonarCloud est défini dans les réglages du projet
@@ -164,5 +171,6 @@ installer, initialiser, desceller et sauvegarder. Pour dix-huit valeurs fixes de
 ## Pour aller plus loin
 
 - [Fiche Sealed Secrets du projet](../outils/sealed-secrets.md)
+- [Recherche de secrets dans la pipeline](../pipeline/recherche-secrets.md)
 - [Dépôt officiel de Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets)
 - [Les Secrets de Kubernetes et leurs limites](https://kubernetes.io/docs/concepts/configuration/secret/)

@@ -106,7 +106,7 @@ Les deux analyses se répartissent ainsi :
 
 !!! note "À savoir"
     Trivy sait aussi chercher des secrets et des erreurs de configuration. Ces fonctions ne sont pas activées ici :
-    les secrets sont déjà recherchés par [SonarCloud](sonarcloud.md) et, sur l'ordinateur, par gitleaks.
+    les secrets sont déjà recherchés par [gitleaks](gitleaks.md), dans la pipeline et sur l'ordinateur.
 
 ## Fichiers et dossiers principaux
 
