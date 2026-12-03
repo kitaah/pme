@@ -288,14 +288,13 @@ test:security:istio:
 # Images publiees par d'autres (PostgreSQL, Keycloak, NATS, Garage, Grafana, Loki, Prometheus, Alloy, Adminer) : elles recoivent du
 # trafic et des donnees, mais ne sont pas reconstruites ici. Comme pour Istio, le correctif d'une faille vient d'une nouvelle
 # version de l'image : le job bloque sur les failles CRITICAL corrigeables, et signale les HIGH (nombre dans le journal, detail
-# dans les rapports JSON). Les exceptions restent dans .trivyignore.
+# dans les rapports JSON). Les exceptions sont dans .trivyignore-third-party.yaml (format structure : une exception par paquet ou
+# executable, avec justification et expiration) ; ce fichier n'est lu que par ce job.
 # La liste des images est lue dans k8s/*.yaml (lignes `image:`), hors images du projet (pme-*) : une seule source, aucune liste a
 # tenir a jour. Les analyses se font l'une apres l'autre (verrou du cache de Trivy). Traefik et cert-manager, installes par Helm et
 # par manifeste, n'apparaissent pas dans k8s/ : ils ne sont pas couverts. Lance a chaque pipeline.
 test:security:third-party:
   extends: test:security:dependencies
-  # Une dizaine d'images a telecharger (Keycloak est la plus lourde) : plus que les 5 minutes par defaut.
-  timeout: 10 minutes
   script:
     # 1. Liste des images tierces des manifestes.
     - |
@@ -319,7 +318,7 @@ test:security:third-party:
       failed=""
       for report in trivy-third-party-*.json; do
         echo "== $report"
-        trivy convert --format table --severity CRITICAL --exit-code 1 "$report" || failed=1
+        trivy convert --format table --severity CRITICAL --ignorefile .trivyignore-third-party.yaml --exit-code 1 "$report" || failed=1
       done
       test -z "$failed"
   artifacts:
