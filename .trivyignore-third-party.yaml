@@ -85,4 +85,4 @@ vulnerabilities:
       corrigée en 1.79.3. Contournement d'autorisation gRPC lié à la validation des chemins HTTP/2. La correction vient d'une
       montée de version de cert-manager (CERT_MANAGER_VERSION), à faire après la démonstration.
       Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #32.
-    expired_at: 2026-12-31chore(security): record validator and tracking issue for third-party Trivy exceptions
+    expired_at: 2026-12-31
