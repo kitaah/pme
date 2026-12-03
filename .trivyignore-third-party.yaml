@@ -20,6 +20,26 @@ vulnerabilities:
       Validée par : [à compléter]. Ticket : [à compléter].
     expired_at: 2026-12-31
 
+  # natsio/prometheus-nats-exporter:0.19.2
+  - id: CVE-2026-31789
+    purls:
+      - "pkg:apk/alpine/libcrypto3"
+      - "pkg:apk/alpine/libssl3"
+    statement: >-
+      OpenSSL 3.5.5-r0 (Alpine 3.23.3), corrigé en 3.5.6-r0. La faille décrite concerne les systèmes 32 bits ; le cluster de
+      démonstration est en 64 bits. Dépend d'une reconstruction de l'image par l'éditeur.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31
+
+  - id: CVE-2025-68121
+    paths:
+      - "usr/local/bin/prometheus-nats-exporter"
+    statement: >-
+      Bibliothèque standard Go v1.25.6 dans l'exécutable de l'exporter, corrigée en 1.25.7. Dépend d'une reconstruction de
+      l'image par l'éditeur.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31
+
   # postgres:18-alpine
   - id: CVE-2025-68121
     paths:
@@ -27,16 +47,5 @@ vulnerabilities:
     statement: >-
       Bibliothèque standard Go v1.24.6 dans l'exécutable gosu de l'image officielle, corrigée en 1.24.13. Dépend d'une
       reconstruction de l'image par l'éditeur.
-      Validée par : [à compléter]. Ticket : [à compléter].
-    expired_at: 2026-12-31
-
-  # quay.io/keycloak/keycloak:26.8.2
-  - id: CVE-2026-114938
-    purls:
-      - "pkg:rpm/redhat/java-21-openjdk-headless"
-    statement: >-
-      java-21-openjdk-headless 21.0.13.0.9, corrigé en 21.0.13.1.2. Keycloak est exposé par Traefik ; la démonstration locale ne
-      contient aucune donnée réelle. Montée en 26.8.2 faite : entrée conservée tant que le scan ne confirme pas la correction,
-      puis à supprimer.
       Validée par : [à compléter]. Ticket : [à compléter].
     expired_at: 2026-12-31
