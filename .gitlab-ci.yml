@@ -3,7 +3,7 @@
 #            messages de commit (commitlint, Conventional Commits)
 #   test:*   tests unitaires (api, moderation-service, libs/common, frontend), d'integration, de performance,
 #            des images Docker (test:image : structure) et de securite (test:security:* : Trivy sur les dependances,
-#            les images d'Istio et les images du projet)
+#            les images d'Istio, les images tierces des manifestes et les images du projet)
 #   build:*  construction des images Docker ; publish:* publication des images testees ; sign:* signature des images publiees (Cosign)
 #   quality:*  analyse de qualite du code (quality:sonar, SonarCloud)
 #   release  version, tag Git, release GitLab et CHANGELOG.md calcules par semantic-release (dernier job, si tout le reste a reussi)
@@ -283,6 +283,49 @@ test:security:istio:
     when: always
     expire_in: 1 week
     paths: [trivy-istio-pilot.json, trivy-istio-install-cni.json, trivy-istio-ztunnel.json]
+
+# ---------- Analyse des images tierces : failles connues dans les images deployees par les manifestes k8s/ (Trivy) ----------
+# Images publiees par d'autres (PostgreSQL, Keycloak, NATS, Garage, Grafana, Loki, Prometheus, Alloy, Adminer) : elles recoivent du
+# trafic et des donnees, mais ne sont pas reconstruites ici. Comme pour Istio, le correctif d'une faille vient d'une nouvelle
+# version de l'image : le job bloque sur les failles CRITICAL corrigeables, et signale les HIGH (nombre dans le journal, detail
+# dans les rapports JSON). Les exceptions restent dans .trivyignore.
+# La liste des images est lue dans k8s/*.yaml (lignes `image:`), hors images du projet (pme-*) : une seule source, aucune liste a
+# tenir a jour. Les analyses se font l'une apres l'autre (verrou du cache de Trivy). Traefik et cert-manager, installes par Helm et
+# par manifeste, n'apparaissent pas dans k8s/ : ils ne sont pas couverts. Lance a chaque pipeline.
+test:security:third-party:
+  extends: test:security:dependencies
+  # Une dizaine d'images a telecharger (Keycloak est la plus lourde) : plus que les 5 minutes par defaut.
+  timeout: 10 minutes
+  script:
+    # 1. Liste des images tierces des manifestes.
+    - |
+      grep -rhoE 'image: [^ ]+' k8s --include='*.yaml' | sed 's/^image: //' | grep -v '^pme-' | sort -u > images-tierces.txt
+      test -s images-tierces.txt
+      cat images-tierces.txt
+    # 2. Base de vulnerabilites telechargee une fois, puis une analyse par image (HIGH et CRITICAL corrigeables), sans echec a ce stade.
+    - trivy image --download-db-only
+    - |
+      while read -r img; do
+        name=$(echo "$img" | sed 's/@sha256:.*//; s/[\/:]/_/g')
+        trivy image --skip-db-update --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --format json --output "trivy-third-party-$name.json" --exit-code 0 "$img"
+      done < images-tierces.txt
+    # 3. Nombre de failles HIGH par image : information, pas un echec.
+    - |
+      for report in trivy-third-party-*.json; do
+        echo "$report : $(grep -c '"Severity": "HIGH"' "$report") failles HIGH corrigeables"
+      done
+    # 4. Echec s'il reste une faille CRITICAL corrigeable non justifiee (.trivyignore).
+    - |
+      failed=""
+      for report in trivy-third-party-*.json; do
+        echo "== $report"
+        trivy convert --format table --severity CRITICAL --exit-code 1 "$report" || failed=1
+      done
+      test -z "$failed"
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths: [images-tierces.txt, "trivy-third-party-*.json"]
 
 # ---------- Tests d'integration : PostgreSQL et NATS (JetStream) reels, lances par Testcontainers ----------
 # Testcontainers a besoin d'un demon Docker : service Docker-in-Docker, detruit avec le job.
