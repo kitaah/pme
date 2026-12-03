@@ -8,7 +8,7 @@
 | **Périmètre** | Celui du POC : connexion, dépôt, prise en charge par le service de modération. La décision du modérateur est hors périmètre |
 | **Conteneur C4 concerné** | « Stockage de fichiers » (stockage objet S3), déjà prévu au C4 niveau 2 : aucun conteneur nouveau. Stockage retenu : Garage (S3 compatible) dans Minikube, en remplacement local de l'hébergeur européen |
 | **Photo** | Une seule par annonce, facultative, 5 Mo maximum, formats JPEG, PNG ou WebP |
-| **Référentiels** | RGAA 4 (accessibilité), C4 niveau 2 (architecture), Keycloak 26.8.1 |
+| **Référentiels** | RGAA 4 (accessibilité), C4 niveau 2 (architecture), Keycloak 26.8.2 |
 
 ## Description
 

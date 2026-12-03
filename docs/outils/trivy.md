@@ -57,6 +57,8 @@ installées. L'analyse des **dépendances** (`test:security:dependencies`) porte
 développement compris. Ces derniers n'arrivent jamais en production, mais une faille dans un outil de construction peut
 compromettre l'ordinateur d'un développeur ou la pipeline elle-même. L'analyse des **images d'Istio**
 (`test:security:istio`) surveille le maillage de services, dont les images ne sont pas reconstruites par le projet.
+L'analyse des **images tierces** (`test:security:third-party`) fait de même pour les images publiées par d'autres et déployées
+par les manifestes `k8s/` (PostgreSQL, Keycloak, NATS, Grafana…).
 
 **Une image officielle, épinglée.**
 Dans la pipeline, Trivy n'est pas téléchargé comme un programme : le job démarre dans l'image officielle de Trivy. Cela
@@ -111,7 +113,8 @@ Les deux analyses se répartissent ainsi :
 | Fichier ou dossier | Description |
 |---|---|
 | **`.trivyignore`** | Liste les exceptions : identifiant de la faille, justification et date d'expiration. |
-| **`.gitlab-ci.yml`** | Définit les trois analyses : jobs `test:security:images`, `test:security:dependencies` et `test:security:istio`. |
+| **`.trivyignore-third-party.yaml`** | Exceptions du job `test:security:third-party`, en format structuré : une entrée par faille et par paquet ou exécutable concerné, avec justification, validateur, ticket et date d'expiration. |
+| **`.gitlab-ci.yml`** | Définit les quatre analyses : jobs `test:security:images`, `test:security:dependencies`, `test:security:istio` et `test:security:third-party`. |
 | **`docker-bake.hcl`** | Décrit la construction des images analysées. |
 | **`api/Dockerfile`** | Décrit la fabrication de l'image de l'API, dont son image de base. |
 | **`moderation-service/Dockerfile`** | Même rôle pour le service de modération. |

@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Détecte les failles de sécurité connues dans les bibliothèques du projet, y compris celles qui ne servent qu'à construire et tester l'application |
-| **Jobs** | `test:security:dependencies` pour les dépendances, `test:security:istio` pour les images d'Istio |
+| **Jobs** | `test:security:dependencies` pour les dépendances, `test:security:istio` pour les images d'Istio, `test:security:third-party` pour les images tierces des manifestes |
 | **Outil** | Trivy 0.71.2, lancé depuis son image officielle |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 
@@ -60,7 +60,7 @@ Le job ne démarre pas Docker : Trivy lit directement les fichiers du dépôt. I
 ## Quand il se lance
 
 - Sur la branche principale, à chaque pipeline, sans lancement manuel.
-- Le job `test:security:istio` suit la même règle.
+- Les jobs `test:security:istio` et `test:security:third-party` suivent la même règle.
 
 **Images du maillage Istio.** Le job `test:security:istio` analyse les images d'Istio (plan de contrôle, agent réseau et ztunnel),
 dont deux s'exécutent avec des droits élevés sur le nœud. Ces images sont publiées par Istio et le projet ne les
@@ -68,6 +68,22 @@ reconstruit pas : seule une nouvelle version d'Istio corrige une faille. La règ
 dépendances. Une faille CRITICAL corrigeable fait échouer le job. Les failles HIGH sont comptées dans le log et
 conservées dans un rapport JSON par image, pour décider d'une montée de version. Le job lit la version d'Istio dans le
 `Makefile` et se lance, lui aussi, à chaque pipeline. En local : `make istio-scan`.
+
+**Images tierces des manifestes.** Le job `test:security:third-party` analyse les images publiées par d'autres et déployées
+par les manifestes du dossier `k8s/` : PostgreSQL, Keycloak, NATS et son exporter, Garage, Grafana, Loki, Prometheus, Alloy et
+Adminer. Ces images reçoivent du trafic et des données, mais le projet ne les reconstruit pas. La règle est la même que pour
+Istio : une faille CRITICAL corrigeable fait échouer le job, les failles HIGH sont comptées dans le log et conservées dans un
+rapport JSON par image. Le correctif consiste à monter la version de l'image dans le manifeste.
+
+- **La liste des images n'est pas écrite dans la pipeline** : le job la lit dans les lignes `image:` de `k8s/*.yaml`, en
+  ignorant les images du projet (`pme-*`), déjà analysées par `test:security:images`. Une image ajoutée à un manifeste est donc
+  analysée sans autre modification.
+- **Exceptions ciblées** : les failles acceptées temporairement sont dans `.trivyignore-third-party.yaml`, un fichier au
+  format structuré de Trivy lu par ce job seulement. Chaque entrée désigne un paquet du système de l'image (`purls`) ou un
+  exécutable (`paths`), et non une image entière. Elle porte une justification, le validateur, un ticket de suivi et une date
+  d'expiration (`expired_at`) : à cette date, l'exception cesse de s'appliquer et le job échoue de nouveau.
+- **Limite connue** : Traefik (installé par Helm) et cert-manager (installé par manifeste) ne figurent pas dans `k8s/` et ne
+  sont pas couverts par ce job.
 
 !!! warning "Attention"
     Une nouvelle faille peut être publiée sans que le projet change. Le job la voit au prochain pipeline, dès que la

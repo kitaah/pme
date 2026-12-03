@@ -127,6 +127,7 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`test:integration`** | Les 35 tests avec une vraie base et un vrai broker. |
 | **`test:security:dependencies`** | Les failles connues dans les dépendances, devDependencies comprises. |
 | **`test:security:istio`** | Les failles connues dans les 3 images d'Istio. Le job échoue sur une faille CRITICAL corrigeable. |
+| **`test:security:third-party`** | Les failles connues dans les images tierces des manifestes `k8s/` (PostgreSQL, Keycloak, NATS, Grafana…). Le job échoue sur une faille CRITICAL corrigeable. |
 | **`build:images`** | La construction des 3 images, une seule fois, déposées dans le registre sous une étiquette de travail. |
 | **`test:image`** | La structure des 3 images : 24 contrôles. Attend `build:images`. |
 | **`test:security:images`** | Les failles connues dans les 3 images. Attend `build:images` et tourne en même temps que `test:image`. |

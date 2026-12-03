@@ -1,0 +1,42 @@
+# Exceptions du job test:security:third-party (images tierces des manifestes k8s/), en format structuré de Trivy.
+# Ce fichier n'est lu que par ce job (--ignorefile) : les exceptions ne s'appliquent ni aux images du projet, ni à Istio, ni
+# aux dépendances, qui gardent le fichier .trivyignore.
+#
+# Règles :
+#   - une entrée par faille et par composant concerné : `purls` désigne un paquet du système de l'image, `paths` un exécutable ;
+#   - `statement` : justification, personne qui a validé l'exception, ticket de suivi ;
+#   - `expired_at` obligatoire : à cette date l'entrée cesse de s'appliquer et le job échoue de nouveau (revue périodique) ;
+#   - le correctif existe déjà en amont : il arrive par une montée de version de l'image, à faire après la démonstration.
+#
+# Ne jamais ajouter une entrée sans `paths` ni `purls` : elle s'appliquerait à toute l'image.
+
+vulnerabilities:
+  # grafana/grafana:12.4.13
+  - id: CVE-2026-111497
+    purls:
+      - "pkg:apk/alpine/brotli-libs"
+    statement: >-
+      brotli-libs 1.2.0-r1 (Alpine), corrigé en 1.2.1-r0 ; image amont non reconstruite.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31
+
+  # postgres:18-alpine
+  - id: CVE-2025-68121
+    paths:
+      - "usr/local/bin/gosu"
+    statement: >-
+      Bibliothèque standard Go v1.24.6 dans l'exécutable gosu de l'image officielle, corrigée en 1.24.13. Dépend d'une
+      reconstruction de l'image par l'éditeur.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31
+
+  # quay.io/keycloak/keycloak:26.8.2
+  - id: CVE-2026-114938
+    purls:
+      - "pkg:rpm/redhat/java-21-openjdk-headless"
+    statement: >-
+      java-21-openjdk-headless 21.0.13.0.9, corrigé en 21.0.13.1.2. Keycloak est exposé par Traefik ; la démonstration locale ne
+      contient aucune donnée réelle. Montée en 26.8.2 faite : entrée conservée tant que le scan ne confirme pas la correction,
+      puis à supprimer.
+      Validée par : [à compléter]. Ticket : [à compléter].
+    expired_at: 2026-12-31

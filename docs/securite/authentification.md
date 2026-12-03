@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Établit qui est la personne qui se connecte, et ce qu'elle a le droit de faire |
-| **Serveur d'identité** | [Keycloak](../outils/keycloak.md) 26.8.1, realm `pme` |
+| **Serveur d'identité** | [Keycloak](../outils/keycloak.md) 26.8.2, realm `pme` |
 | **Protocole** | OpenID Connect, flux Authorization Code avec PKCE |
 | **Rôles** | `membre` (dépose et consulte ses annonces) et `moderateur` (lit la file de modération) |
 | **Durée d'un jeton** | 5 minutes |

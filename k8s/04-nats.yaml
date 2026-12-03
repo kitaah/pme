@@ -120,7 +120,7 @@ spec:
         # Convertit la supervision de NATS au format Prometheus (port 7777). Sans droits, en lecture seule, et il ne parle
         # qu'a NATS, dans le pod.
         - name: exporter
-          image: natsio/prometheus-nats-exporter:0.16.0
+          image: natsio/prometheus-nats-exporter:0.19.2
           args:
             - "-varz"
             - "-jsz=all"

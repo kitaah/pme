@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Gère les comptes, la connexion et les rôles : il est le seul composant à voir les mots de passe |
-| **Version** | Keycloak 26.8.1 |
+| **Version** | Keycloak 26.8.2 |
 | **Adresse en local** | <https://keycloak.localhost> |
 
 ## Description
