@@ -561,12 +561,17 @@ sign:images:
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     # 1. Signature de chaque image publiee, par son empreinte (lue dans le registre, sans telechargement).
+    #    Lecture et signature en deux temps : une erreur de lecture s'affiche dans le journal au lieu d'etre avalee
+    #    par la substitution de commande.
     - |
       for svc in api moderation frontend; do
-        digest=$(docker buildx imagetools inspect "$CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHORT_SHA" | awk '/^Digest:/ {print $2; exit}')
-        test -n "$digest"
+        ref="$CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHORT_SHA"
+        echo "== pme-$svc : lecture de l'empreinte de $ref"
+        docker buildx imagetools inspect "$ref" > "inspect-$svc.txt" || { echo "Lecture impossible (code $?)"; exit 1; }
+        digest=$(awk '/^Digest:/ {print $2; exit}' "inspect-$svc.txt")
+        if [ -z "$digest" ]; then echo "Empreinte absente de la reponse :"; cat "inspect-$svc.txt"; exit 1; fi
         echo "pme-$svc : $digest"
-        cosign sign "$CI_REGISTRY_IMAGE/$svc@$digest"
+        cosign sign "$CI_REGISTRY_IMAGE/$svc@$digest" || { echo "Signature impossible (code $?)"; exit 1; }
       done
     # 2. Verification : chaque signature doit provenir de la pipeline de la branche principale de ce projet.
     - |
