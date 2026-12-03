@@ -57,7 +57,9 @@ variables:
       fi
     - cd "$MODULE"
   script:
-    - npm run test:cov -- $TEST_ARGS
+    # 2 processus de test au plus (Jest et Vitest) : par defaut ils en lancent autant que de coeurs, et sur un runner a memoire
+    # limitee les processus sont tues (SIGKILL) par manque de memoire.
+    - npm run test:cov -- --maxWorkers=2 $TEST_ARGS
   coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
   artifacts:
     when: always
