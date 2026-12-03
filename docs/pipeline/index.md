@@ -170,6 +170,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Tests de performance](tests-performance.md)** | Les scénarios k6 et leurs seuils. |
 | **[Analyse SonarCloud](analyse-sonarcloud.md)** | La Quality Gate et ses résultats. |
 | **[Versions et release](versions-et-release.md)** | Le calcul de la version, le tag, la release GitLab et le journal des changements. |
+| **[Runner GitLab auto-hébergé](runner-auto-heberge.md)** | L'installation d'un runner sur un ordinateur de l'équipe pour ne plus consommer le quota de 400 minutes, ses réglages, et comment le désactiver. |
 
 ## Contrôles prévus
 

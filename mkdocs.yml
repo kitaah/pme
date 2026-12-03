@@ -91,6 +91,7 @@ nav:
           - Tests de performance: pipeline/tests-performance.md
           - Analyse SonarCloud: pipeline/analyse-sonarcloud.md
       - Versions et release: pipeline/versions-et-release.md
+      - Runner GitLab auto-hébergé: pipeline/runner-auto-heberge.md
   - Déploiement:
       - VM, Terraform et Ansible: deploiement/vm-ansible.md
       - Usage courant de la VM: deploiement/usage-courant.md

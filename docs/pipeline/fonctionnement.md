@@ -46,7 +46,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 
 !!! note "À savoir"
     Les jobs n'attendent pas les uns les autres, sauf `quality:sonar`, qui attend les rapports de couverture des tests
-    unitaires, et la chaîne des images : `build:images`, puis `test:image` et `test:security:images`, puis
+    unitaires, et la chaîne des images : `build:images`, puis `test:image` et `test:security:images`,puis
     `publish:images`, puis `sign:images`. Le job `release` attend, lui, tous les autres. La durée d'une pipeline est donc celle de sa chaîne la plus longue, celle des images, plus celle du job `release`.
 
 ## Optimisations
@@ -121,15 +121,15 @@ chacun un `npm ci` : ils ajoutent quelques minutes de calcul par pipeline, sans 
 | **`quality:sonar` refuse la branche** | L'offre gratuite n'analyse que la branche principale. |
 | **Un job est vert, mais son contrôle s'est arrêté en route** | Un bloc du script se terminait par `exit`, ce qui arrête tout le script avec succès. Ne jamais utiliser `exit` dans le script d'un job, mais `test "$status" -eq 0`. |
 | **`test:security:images` échoue sur Trivy** | Une faille grave est corrigeable : mettre à jour la dépendance ou l'image de base, sinon l'excuser dans `.trivyignore`. |
-| **`test:security:images` signale une faille du système (Alpine, nginx)** | L'image de base est en retard. Les paquets Alpine sont mis à jour chaque jour à la construction. Pour nginx, la correction vient d'une nouvelle version de l'image de base : changer la version et l'empreinte dans `frontend/Dockerfile`. |
+| **`test:security:images` <br/>signale une faille du système (Alpine, nginx)** | L'image de base est en retard. Les paquets Alpine sont mis à jour chaque jour à la construction. Pour nginx, la correction vient d'une nouvelle version de l'image de base : changer la version et l'empreinte dans `frontend/Dockerfile`. |
 | **`build:images` dépasse 6 minutes** | Le cache de construction est vide ou périmé : relancer le job (`Retry`). |
-| **`test:image` ou `container-structure-test` échoue au téléchargement** | GitHub a refusé la requête : le téléchargement est déjà retenté trois fois, relancer le job. |
+| **`test:image` ou `container-structure-test` <br/>échoue au téléchargement** | GitHub a refusé la requête : le téléchargement est déjà retenté trois fois, relancer le job. |
 | **`lint:code` échoue sur une complexité** | Une fonction dépasse 10 (cyclomatique) ou 15 (cognitive) : la découper. Voir [Lint du code](lint-code.md). |
 | **`lint:commits` échoue** | Un message de commit de l'envoi est hors format : lire la règle citée dans le log. Voir [Convention de commits](convention-commits.md). |
 | **`lint:yaml` échoue sur `new-line-at-end-of-file`** | Un fichier YAML ne se termine pas par un retour à la ligne : en ajouter un. Voir [Lint YAML](lint-yaml.md). |
 | **`test:integration` dépasse le délai** | Le téléchargement des images est lent : relancer le job. |
 | **`test:performance` sort avec le code 99** | Un seuil k6 est dépassé : lire le résumé et `api.log`. |
-| **`release` échoue sur `EINVALIDGITLABTOKEN` ou `EGITNOPERMISSION`** | Le jeton `GITLAB_TOKEN` est absent, expiré ou n'a pas le droit de pousser sur la branche principale. Voir [Versions et release](versions-et-release.md). |
+| **`release` échoue sur <br/>`EINVALIDGITLABTOKEN` ou `EGITNOPERMISSION`** | Le jeton `GITLAB_TOKEN` est absent, expiré ou n'a pas le droit de pousser sur la branche principale. Voir [Versions et release](versions-et-release.md). |
 | **Un test passe en local mais échoue en pipeline** | Vérifier la version de Node (24) et que `npm ci` reproduit les dépendances. |
 
 ## Variables CI/CD
