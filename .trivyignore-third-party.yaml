@@ -17,7 +17,7 @@ vulnerabilities:
       - "pkg:apk/alpine/brotli-libs"
     statement: >-
       brotli-libs 1.2.0-r1 (Alpine), corrigé en 1.2.1-r0 ; image amont non reconstruite.
-      Validée par : [à compléter]. Ticket : [à compléter].
+      Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #28.
     expired_at: 2026-12-31
 
   # natsio/prometheus-nats-exporter:0.19.2
@@ -28,7 +28,7 @@ vulnerabilities:
     statement: >-
       OpenSSL 3.5.5-r0 (Alpine 3.23.3), corrigé en 3.5.6-r0. La faille décrite concerne les systèmes 32 bits ; le cluster de
       démonstration est en 64 bits. Dépend d'une reconstruction de l'image par l'éditeur.
-      Validée par : [à compléter]. Ticket : [à compléter].
+      Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #29.
     expired_at: 2026-12-31
 
   - id: CVE-2025-68121
@@ -37,7 +37,7 @@ vulnerabilities:
     statement: >-
       Bibliothèque standard Go v1.25.6 dans l'exécutable de l'exporter, corrigée en 1.25.7. Dépend d'une reconstruction de
       l'image par l'éditeur.
-      Validée par : [à compléter]. Ticket : [à compléter].
+      Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #29.
     expired_at: 2026-12-31
 
   # postgres:18-alpine
@@ -47,7 +47,7 @@ vulnerabilities:
     statement: >-
       Bibliothèque standard Go v1.24.6 dans l'exécutable gosu de l'image officielle, corrigée en 1.24.13. Dépend d'une
       reconstruction de l'image par l'éditeur.
-      Validée par : [à compléter]. Ticket : [à compléter].
+      Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #30.
     expired_at: 2026-12-31
 
   # docker.io/traefik:v3.7.11 (installé par Helm, chart 41.3.0)
@@ -58,7 +58,7 @@ vulnerabilities:
       Faille de Traefik v3.7.11 liée à la réutilisation de connexions NTLM vers un service de destination en HTTP/3, corrigée en
       3.7.13. Ni HTTP/3 ni NTLM ne sont configurés dans k8s/traefik/values.yaml. La correction vient d'une montée de version du
       chart Helm (TRAEFIK_CHART_VERSION) et de TRAEFIK_IMAGE_VERSION, à faire après la démonstration.
-      Validée par : [à compléter]. Ticket : [à compléter].
+      Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #31.
     expired_at: 2026-12-31
 
   # quay.io/jetstack/cert-manager-{acmesolver,cainjector,controller,webhook}:v1.18.2 (installé par manifeste distant)
@@ -73,7 +73,7 @@ vulnerabilities:
       acmesolver ne sert qu'aux défis ACME, et aucun émetteur ACME n'est configuré (émetteurs auto-signé et d'autorité locale
       dans k8s/cert-manager/issuers.yaml). La correction vient d'une montée de version de cert-manager
       (CERT_MANAGER_VERSION), à faire après la démonstration.
-      Validée par : [à compléter]. Ticket : [à compléter].
+      Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #32.
     expired_at: 2026-12-31
 
   - id: CVE-2026-33186
@@ -84,5 +84,5 @@ vulnerabilities:
       Bibliothèque gRPC (google.golang.org/grpc) v1.69.2 dans les exécutables controller et webhook de cert-manager v1.18.2,
       corrigée en 1.79.3. Contournement d'autorisation gRPC lié à la validation des chemins HTTP/2. La correction vient d'une
       montée de version de cert-manager (CERT_MANAGER_VERSION), à faire après la démonstration.
-      Validée par : [à compléter]. Ticket : [à compléter].
-    expired_at: 2026-12-31
+      Validée par : Mélanie R. (Lead Developer), le 2026-12-03. Ticket : #32.
+    expired_at: 2026-12-31chore(security): record validator and tracking issue for third-party Trivy exceptions
