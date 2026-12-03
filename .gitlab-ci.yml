@@ -218,6 +218,28 @@ lint:commits:
         commitlint --verbose --last
       fi
 
+# ---------- Recherche de secrets : cles, jetons et mots de passe oublies dans le code (gitleaks) ----------
+# Memes regles que `make secrets-scan` (.gitleaks.toml : regles par defaut de gitleaks et faux positifs connus du POC).
+# Analyse les fichiers du commit de la pipeline : un secret trouve bloque la pipeline, sa valeur est masquee dans le journal
+# et dans le rapport (--redact). Un secret deja pousse doit etre considere comme expose : le changer, pas seulement le retirer.
+# Lance a chaque pipeline.
+test:security:secrets:
+  stage: test
+  needs: []
+  # Image officielle de gitleaks. L'entree de l'image (gitleaks) est videe pour que GitLab lance les commandes du job dans un
+  # shell. A epingler par son condensat, comme les autres images d'outils :
+  # `docker buildx imagetools inspect ghcr.io/gitleaks/gitleaks:<version>`, puis ajouter `@sha256:...` a l'image.
+  image:
+    name: "ghcr.io/gitleaks/gitleaks:v8.30.0"
+    entrypoint: [""]
+  script:
+    - gitleaks version
+    - gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1 --report-format json --report-path gitleaks-report.json
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths: [gitleaks-report.json]
+
 # ---------- Analyse des dependances : failles connues dans les fichiers package-lock.json (Trivy) ----------
 # Complete l'analyse des images : celle-ci ne voit que les paquets de production, alors que cette analyse lit aussi les
 # devDependencies (outils de build et de test). Pas de Docker ici : Trivy lit directement les fichiers du depot, le job est court.

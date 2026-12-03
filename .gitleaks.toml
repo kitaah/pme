@@ -4,5 +4,11 @@
 useDefault = true
 
 [allowlist]
-description = "Valeurs de demonstration sans valeur reelle"
-paths = ['''\.env\.example$''', '''k8s/config/realm-pme\.json$''']
+description = "Valeurs de demonstration sans valeur reelle, secrets chiffres et lectures de variables d'environnement"
+# - .env.example et realm-pme.json : valeurs de demonstration ;
+# - *-sealed.yaml : secrets chiffres par Sealed Secrets (cle publique du cluster), publiables par conception : seul le
+#   controleur du cluster peut les dechiffrer.
+paths = ['''\.env\.example$''', '''k8s/config/realm-pme\.json$''', '''k8s/[^/]+-sealed\.yaml$''']
+# Ligne qui lit une variable d'environnement (ex. `secretKey: env.S3_SECRET_KEY ?? ''`) : un nom de variable, pas un secret.
+regexTarget = "line"
+regexes = ['''\benv\.[A-Z][A-Z0-9_]*\b''']
