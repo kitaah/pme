@@ -651,7 +651,7 @@ test:dast:
   # Image officielle de ZAP, a epingler par son condensat comme les autres images d'outils :
   # `docker buildx imagetools inspect ghcr.io/zaproxy/zaproxy:stable`, puis ajouter `@sha256:...`.
   image:
-    name: ghcr.io/zaproxy/zaproxy:stable
+    name: ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     entrypoint: [""]
   services:
     # Alias par defaut (nom de l'image sans etiquette) : « postgres » et « nats ».
