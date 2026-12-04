@@ -92,6 +92,7 @@ nav:
           - Tests des images Docker: pipeline/tests-images.md
           - Publication des images: pipeline/publication-images.md
           - Tests de performance: pipeline/tests-performance.md
+          - Tests dynamiques de sécurité (ZAP): pipeline/tests-dynamiques.md
           - Analyse SonarCloud: pipeline/analyse-sonarcloud.md
       - Versions et release: pipeline/versions-et-release.md
       - Runner GitLab auto-hébergé: pipeline/runner-auto-heberge.md

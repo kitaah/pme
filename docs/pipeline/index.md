@@ -23,10 +23,11 @@ Une régression passe alors inaperçue jusqu'à ce qu'un membre la rencontre. La
 procédure : les mêmes contrôles, dans les mêmes conditions, à chaque modification.
 
 **Ce qu'elle vérifie.**
-Dix choses : les messages de commit respectent la convention, le code est bien écrit et sa complexité reste sous les seuils, les fichiers YAML sont valides, le code se
+Douze choses : les messages de commit respectent la convention, le code est bien écrit et sa complexité reste sous les seuils, les fichiers YAML sont valides, le code se
 comporte comme prévu, les services fonctionnent ensemble, les Dockerfile respectent les bonnes pratiques, les
-dépendances sont sûres, les images Docker du projet sont sûres, celles d'Istio aussi, et l'API reste rapide. Une
-onzième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
+dépendances sont sûres, aucun secret n'est oublié dans le code, les images Docker du projet sont sûres, celles d'Istio et
+les autres images tierces aussi, et l'API reste rapide. Une
+treizième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
 
 **Pourquoi créer une version.**
 Une fois tous les contrôles réussis, un dernier job calcule le numéro de version d'après les messages de commit, pose un tag Git, crée la release GitLab et met à jour le journal des changements (`CHANGELOG.md`). Personne n'a à choisir un numéro à la main, et chaque version désigne un code qui a passé tous les contrôles. Voir la page [Versions et release](versions-et-release.md).
@@ -172,6 +173,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Tests des images Docker](tests-images.md)** | La construction des images, les 24 contrôles de structure et l'analyse Trivy. |
 | **[Publication des images](publication-images.md)** | Le dépôt des images vérifiées dans le registre GitLab. |
 | **[Tests de performance](tests-performance.md)** | Les scénarios k6 et leurs seuils. |
+| **[Tests dynamiques de sécurité (ZAP)](tests-dynamiques.md)** | Le scan de l'application en marche (OWASP ZAP), prévu sur la recette et non implémenté dans le dépôt de démonstration. |
 | **[Analyse SonarCloud](analyse-sonarcloud.md)** | La Quality Gate et ses résultats. |
 | **[Versions et release](versions-et-release.md)** | Le calcul de la version, le tag, la release GitLab et le journal des changements. |
 | **[Runner GitLab auto-hébergé](runner-auto-heberge.md)** | L'installation d'un runner sur un ordinateur de l'équipe pour ne plus consommer le quota de 400 minutes, ses réglages, et comment le désactiver. |
@@ -186,6 +188,10 @@ Le lint du code, la complexité, la mise en forme, le lint YAML et la recherche 
 | **Manifestes Kubernetes (kubeconform)** | `make lint-k8s` |
 | **Dépendances vulnérables (npm audit)** | `make audit` |
 | **Tous les contrôles, y compris ceux déjà dans la pipeline** | `make quality` |
+
+Un contrôle de plus est prévu dans la pipeline cible, mais pas dans le dépôt de démonstration : le **scan dynamique
+OWASP ZAP**. Il a besoin d'un environnement de recette déployé avec Keycloak. Voir la page
+[Tests dynamiques de sécurité](tests-dynamiques.md).
 
 !!! note "À savoir"
     La pipeline ne trie pas les commits selon les fichiers modifiés : un commit qui ne touche que la documentation
