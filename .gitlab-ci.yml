@@ -681,7 +681,8 @@ test:dast:
     KEYCLOAK_ISSUER: "https://keycloak.test/realms/pme"
     KEYCLOAK_JWKS_URI: "http://127.0.0.1:9000/certs"
   script:
-    - mkdir -p zap-reports
+    # ZAP ecrit ses rapports dans /zap/wrk, qu'il exige : le dossier n'est pas monte dans un job GitLab, on le cree.
+    - mkdir -p zap-reports /zap/wrk
     # Attente de l'API (60 s au plus) : sa sonde de disponibilite doit repondre.
     - |
       python3 - <<'PY'
@@ -697,7 +698,7 @@ test:dast:
       sys.exit(1)
       PY
     # Deux scans baseline. -I : les avertissements ne font pas echouer le scan, seules les regles en echec le font.
-    # ZAP ecrit ses rapports dans /zap/wrk, copies ensuite dans zap-reports/ pour devenir des artefacts.
+    # Les rapports de /zap/wrk sont copies ensuite dans zap-reports/ pour devenir des artefacts.
     - |
       status=0
       zap-baseline.py -t http://api:3000/api -I -m 1 -r zap-api.html -J zap-api.json || status=1
