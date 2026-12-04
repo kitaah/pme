@@ -13,6 +13,7 @@
         demo-stop-moderation demo-start-moderation demo-kill-api \
         app keycloak nats adminer prometheus grafana alloy \
         docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
+        runner-dns runner-dns-on runner-dns-off \
         vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-ingress-restart vm-mesh-renew
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
@@ -151,6 +152,11 @@ help:
 	@echo "    make docs-image               - Image pme-docs:dev (site statique, nginx non-root)"
 	@echo "    make docs-run                 - Sert l'image : http://localhost:$(DOCS_IMAGE_PORT) (ouvre le navigateur)"
 	@echo "    make docs-stop                - Arrete l'apercu et le site servis par docs-serve et docs-run"
+	@echo ""
+	@echo "  Runner GitLab auto-heberge (DNS des conteneurs des jobs, mot de passe sudo demande)"
+	@echo "    make runner-dns               - Affiche si les DNS publics sont actifs dans $(RUNNER_CONFIG)"
+	@echo "    make runner-dns-on            - Active la ligne dns (DNS publics) : reseau ou le DNS de la box ne repond pas aux jobs"
+	@echo "    make runner-dns-off           - Met la ligne dns en commentaire : reseau qui bloque les DNS exterieurs (ecole, entreprise)"
 	@echo ""
 	@echo "  Machine virtuelle et Ansible : make vm-help"
 	@echo ""
@@ -897,6 +903,46 @@ grafana:
 
 alloy:
 	@xdg-open "$(ALLOY_URL)" 2>/dev/null || open "$(ALLOY_URL)" 2>/dev/null || echo "Ouvrir : $(ALLOY_URL)"
+
+# ---- Runner GitLab auto-heberge : DNS des conteneurs des jobs ----
+# La ligne `dns = [...]` de la section [runners.docker] de config.toml impose des DNS publics aux conteneurs des jobs.
+# Elle est utile quand le DNS de la box ne repond pas aux conteneurs (`Could not resolve host`), et genante sur un reseau
+# qui bloque les DNS exterieurs (ecole, entreprise) : les jobs ne resolvent alors plus aucun nom. Ces commandes la rendent
+# active ou la mettent en commentaire, sans toucher au reste du fichier. Une copie du fichier est gardee avant chaque
+# modification (config.toml.bak). Le runner relit config.toml tout seul : aucun redemarrage, aucun job interrompu.
+# Le fichier appartient a root (il contient le jeton du runner) : sudo demande le mot de passe. Voir docs/pipeline/runner-auto-heberge.md.
+RUNNER_CONFIG ?= /etc/gitlab-runner/config.toml
+RUNNER_DNS_LINE := dns = ["1.1.1.1", "8.8.8.8"]
+
+runner-dns:
+	@sudo test -f $(RUNNER_CONFIG) || { echo "$(RUNNER_CONFIG) introuvable : le runner est-il installe ?"; exit 1; }
+	@if sudo grep -qE '^[[:space:]]*dns[[:space:]]*=' $(RUNNER_CONFIG); then \
+		echo "DNS publics ACTIFS : $$(sudo grep -E '^[[:space:]]*dns[[:space:]]*=' $(RUNNER_CONFIG) | sed 's/^[[:space:]]*//')"; \
+	elif sudo grep -qE '^[[:space:]]*#[[:space:]]*dns[[:space:]]*=' $(RUNNER_CONFIG); then \
+		echo "DNS publics DESACTIVES (ligne en commentaire) : les jobs utilisent le DNS du reseau"; \
+	else \
+		echo "Aucune ligne dns : les jobs utilisent le DNS du reseau (make runner-dns-on l'ajoute)"; \
+	fi
+
+runner-dns-on:
+	@sudo test -f $(RUNNER_CONFIG) || { echo "$(RUNNER_CONFIG) introuvable : le runner est-il installe ?"; exit 1; }
+	@sudo cp -p $(RUNNER_CONFIG) $(RUNNER_CONFIG).bak
+	@if sudo grep -qE '^[[:space:]]*dns[[:space:]]*=' $(RUNNER_CONFIG); then \
+		echo "Deja actifs, rien a changer"; \
+	elif sudo grep -qE '^[[:space:]]*#[[:space:]]*dns[[:space:]]*=' $(RUNNER_CONFIG); then \
+		sudo sed -i -E 's/^([[:space:]]*)#[[:space:]]*(dns[[:space:]]*=)/\1\2/' $(RUNNER_CONFIG); \
+	elif sudo grep -qE '^[[:space:]]*\[runners\.docker\]' $(RUNNER_CONFIG); then \
+		sudo sed -i -E '/^[[:space:]]*\[runners\.docker\]/a\    $(RUNNER_DNS_LINE)' $(RUNNER_CONFIG); \
+	else \
+		echo "Section [runners.docker] introuvable dans $(RUNNER_CONFIG) : rien n'est modifie"; exit 1; \
+	fi
+	@$(MAKE) --no-print-directory runner-dns
+
+runner-dns-off:
+	@sudo test -f $(RUNNER_CONFIG) || { echo "$(RUNNER_CONFIG) introuvable : le runner est-il installe ?"; exit 1; }
+	@sudo cp -p $(RUNNER_CONFIG) $(RUNNER_CONFIG).bak
+	@sudo sed -i -E 's/^([[:space:]]*)(dns[[:space:]]*=)/\1# \2/' $(RUNNER_CONFIG)
+	@$(MAKE) --no-print-directory runner-dns
 
 # ---- Machine virtuelle de deploiement : commandes courantes ----
 # La creation et la suppression de la VM passent par Terraform (infra/terraform/) : `make vm-create` et `make vm-destroy`.

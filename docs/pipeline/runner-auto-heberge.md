@@ -270,6 +270,9 @@ dossier courant : elles se lancent depuis n'importe où.
 | **`sudo journalctl -u gitlab-runner -f`** | Suit les logs du runner en direct (`Ctrl+C` pour quitter). |
 | **`sudo systemctl stop gitlab-runner`** | Arrête le runner : plus aucun job n'est pris. |
 | **`sudo systemctl start gitlab-runner`** | Démarre le runner. |
+| **`make runner-dns`** | Indique si les DNS publics sont actifs dans `config.toml`. |
+| **`make runner-dns-on`** | Active la ligne `dns` (DNS publics pour les conteneurs des jobs). Mot de passe `sudo` demandé. |
+| **`make runner-dns-off`** | Met la ligne `dns` en commentaire : les jobs utilisent le DNS du réseau. Mot de passe `sudo` demandé. |
 | **`watch -n 2 free -h`** | Affiche la mémoire de l'ordinateur toutes les deux secondes. La colonne utile est **disponible**. |
 | **`docker stats --no-stream`**<br>**`--format "table {{.Name}}\t{{.MemUsage}}"`** | Affiche la mémoire utilisée par chaque conteneur en cours. |
 
@@ -283,7 +286,8 @@ Quelques symptômes courants et leur remède :
 | **`The runner process was interrupted`** | Service redémarré pendant un job | Relancer le job (**Retry**). |
 | **Ordinateur gelé, processus tués par `earlyoom`** | Mémoire saturée | Baisser `concurrent` à 3 ou 2, arrêter Minikube pendant la pipeline. |
 | **Job arrêté après 5 minutes** | Ordinateur trop chargé | Baisser `concurrent`, fermer les applications gourmandes. |
-| **`Could not resolve host`** dans un job, alors que le nom se résout sur l'ordinateur | DNS de la box qui ne répond pas aux conteneurs des jobs | Vérifier `dns = ["1.1.1.1", "8.8.8.8"]` dans `config.toml`. Sur un réseau qui bloque les DNS extérieurs (entreprise, école), mettre la ligne en commentaire. |
+| **`Could not resolve host`** dans un job, alors que le nom se résout sur l'ordinateur | DNS de la box qui ne répond pas aux conteneurs des jobs | Activer les DNS publics : `make runner-dns-on`. |
+| **`Could not resolve host`** dans un job, sur un réseau d'école ou d'entreprise | DNS extérieurs bloqués par le réseau, alors que la ligne `dns` est active | Mettre la ligne en commentaire : `make runner-dns-off`. |
 | **Avertissement `request_concurrency=1`** dans les logs | Réglage absent | Ajouter `request_concurrency = 4` dans `config.toml`. |
 
 !!! warning "Attention"

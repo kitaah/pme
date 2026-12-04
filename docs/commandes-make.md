@@ -261,6 +261,20 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM, à lancer en cas de `502 Bad Gateway` partout. |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM, à lancer en cas de `CertificateExpired`. |
 
+### Runner GitLab auto-hébergé
+
+Ces commandes modifient la configuration du [runner auto-hébergé](pipeline/runner-auto-heberge.md),
+`/etc/gitlab-runner/config.toml`. Elles rendent active ou mettent en commentaire la ligne `dns`, qui impose des DNS
+publics aux conteneurs des jobs. Le fichier appartient à `root`, donc le mot de passe `sudo` est demandé. Une copie
+est gardée avant chaque modification (`config.toml.bak`). Le runner relit le fichier tout seul : aucun redémarrage
+n'est nécessaire et aucun job en cours n'est interrompu.
+
+| Commande | Description |
+|---|---|
+| **`make runner-dns`** | Indique si les DNS publics sont actifs, en commentaire ou absents. |
+| **`make runner-dns-on`** | Active la ligne `dns` (DNS publics). À utiliser quand le DNS de la box ne répond pas aux conteneurs des jobs (`Could not resolve host`). Si la ligne n'existe pas, elle est ajoutée dans la section `[runners.docker]`. |
+| **`make runner-dns-off`** | Met la ligne `dns` en commentaire : les jobs utilisent le DNS du réseau. À utiliser sur un réseau qui bloque les DNS extérieurs (école, entreprise). |
+
 ### Documentation
 
 | Commande | Description |
@@ -316,6 +330,7 @@ valeurs ci-dessous sont prévues pour cela.
 | **`INOTIFY_INSTANCES`** | `1024` | Limite `inotify` visée par `make inotify`. |
 | **`CA_FILE`** | `pme-ca.crt` | Fichier où `make ca-cert` écrit l'autorité locale. |
 | **`APP_HOST`**<br>**`KEYCLOAK_HOST`**<br>**`ADMINER_HOST`**<br>**`GRAFANA_HOST`**<br>**`PROMETHEUS_HOST`**<br>**`ALLOY_HOST`**<br>**`GARAGE_HOST`** | `pme`, `keycloak`, `adminer`, `grafana`, `prometheus`, `alloy`, `garage`, suivis de `.localhost` | Noms d'hôte des interfaces. Ils sont aussi écrits dans les manifestes : les changer ici ne suffit pas. |
+| **`RUNNER_CONFIG`** | `/etc/gitlab-runner/config.toml` | Fichier de configuration du runner modifié par `make runner-dns-on` et `make runner-dns-off`. |
 | **`ADRESSE_VM`** | demandée à libvirt (`virsh domifaddr`) | Adresse de la machine virtuelle, pour les commandes `make vm-*`. |
 | **`VM_NAME`**<br>**`VM_USER`**<br>**`VM_KEY`**<br>**`VM_CONNECT`**<br>**`VM_REPO`** | `pme-vm`, `deploy`, `~/.ssh/id_ed25519_deploy`, `qemu:///system`, `petite-maison-poc` | Nom de la VM, utilisateur et clé SSH, connexion libvirt, dossier du dépôt sur la VM. Voir [Déploiement sur une VM](deploiement/vm-ansible.md). |
 | **`SEED_USER`**<br>**`COUNT`** | aucune, `6` | Utilisateur propriétaire et nombre d'annonces pour `make seed-listings`. |
