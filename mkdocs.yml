@@ -76,6 +76,7 @@ nav:
       - Trivy: outils/trivy.md
       - TypeORM: outils/typeorm.md
       - Vitest: outils/vitest.md
+      - ZAP: outils/zap.md
   - Pipeline CI/CD:
       - Vue d'ensemble: pipeline/index.md
       - Exigences qualité: pipeline/exigences-qualite.md

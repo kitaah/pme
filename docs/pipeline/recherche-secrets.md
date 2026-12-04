@@ -51,7 +51,7 @@ trouvée est masquée dans le journal et dans le rapport : le contrôle ne diffu
 | **Règles** | Les règles par défaut de gitleaks, complétées par le fichier `.gitleaks.toml`, partagé avec la commande locale `make secrets-scan`. |
 | **Blocage** | Le premier secret trouvé fait échouer le job. |
 | **Exceptions** | Le modèle `.env.example` et le realm de Keycloak (valeurs de démonstration), les fichiers `k8s/*-sealed.yaml` (chiffrés, publiables par conception), et les lignes qui lisent une variable d'environnement, comme `env.S3_SECRET_KEY`. |
-| **Version de l'outil** | gitleaks 8.30.0, épinglée dans la pipeline. |
+| **Version de l'outil** | gitleaks 8.30.0, image officielle épinglée par son empreinte (`@sha256:…`) dans la pipeline. |
 
 !!! note "À savoir"
     L'historique complet du dépôt (193 commits) a été vérifié avec les mêmes règles avant la mise en place du job :

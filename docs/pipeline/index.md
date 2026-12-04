@@ -8,7 +8,7 @@
 | **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois sur les runners partagés), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt. Les jobs peuvent aussi tourner sur un [runner auto-hébergé](runner-auto-heberge.md), non décompté |
 | **Déclencheur** | Chaque commit ou fusion sur la branche principale (`main`) |
 | **Durée visée** | Moins de 5 minutes par pipeline sur les runners partagés (environ 7 minutes sur le runner auto-hébergé d'un ordinateur portable), chaque job étant limité à 5 minutes (6 pour la construction des images) |
-| **Nombre de jobs** | 22 jobs, répartis en 15 familles |
+| **Nombre de jobs** | 25 jobs, répartis en 16 familles |
 
 ## Description
 
@@ -23,11 +23,11 @@ Une régression passe alors inaperçue jusqu'à ce qu'un membre la rencontre. La
 procédure : les mêmes contrôles, dans les mêmes conditions, à chaque modification.
 
 **Ce qu'elle vérifie.**
-Douze choses : les messages de commit respectent la convention, le code est bien écrit et sa complexité reste sous les seuils, les fichiers YAML sont valides, le code se
+Treize choses : les messages de commit respectent la convention, le code est bien écrit et sa complexité reste sous les seuils, les fichiers YAML sont valides, le code se
 comporte comme prévu, les services fonctionnent ensemble, les Dockerfile respectent les bonnes pratiques, les
 dépendances sont sûres, aucun secret n'est oublié dans le code, les images Docker du projet sont sûres, celles d'Istio et
-les autres images tierces aussi, et l'API reste rapide. Une
-treizième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
+les autres images tierces aussi, l'API reste rapide, et l'application lancée n'expose pas d'alerte de sécurité visible (scan passif ZAP). Une
+quatorzième analyse note la qualité générale du code. Les images sont construites une seule fois, contrôlées (structure et failles), puis publiées dans le registre de GitLab : la publication n'a lieu que si les deux contrôles réussissent.
 
 **Pourquoi créer une version.**
 Une fois tous les contrôles réussis, un dernier job calcule le numéro de version d'après les messages de commit, pose un tag Git, crée la release GitLab et met à jour le journal des changements (`CHANGELOG.md`). Personne n'a à choisir un numéro à la main, et chaque version désigne un code qui a passé tous les contrôles. Voir la page [Versions et release](versions-et-release.md).
@@ -58,7 +58,7 @@ reconstruire. Enfin, la pipeline fournit un résultat prêt à déployer, ce qui
 
 Les jobs démarrent ensemble, sans attendre les autres, à trois exceptions près. L'analyse SonarCloud attend les rapports
 de couverture des tests unitaires. Les images suivent une chaîne : construction, puis contrôles de structure et de
-failles en parallèle, puis publication. Enfin, le job `release` attend que tous les autres aient réussi. La durée de la
+failles en parallèle, avec le scan dynamique ZAP, puis publication. Enfin, le job `release` attend que tous les autres aient réussi. La durée de la
 pipeline est donc celle de la plus longue de ces chaînes, en pratique celle des images, plus celle du job `release`.
 
 ```d2
@@ -98,6 +98,7 @@ jobs: "Jobs lancés ensemble" {
   performance: "Tests de\nperformance" {class: boite}
 }
 
+dast: "Scan dynamique\nOWASP ZAP" {class: boite}
 sonar: "Analyse SonarCloud\nqualité et couverture" {class: boite}
 construction: "Construction\ndes images" {class: boite}
 controles: "Contrôles des images\nstructure et failles" {class: boite}
@@ -108,6 +109,7 @@ commit -> jobs
 commit -> construction
 jobs.unitaires -> sonar: "rapports de\ncouverture"
 construction -> controles: "images\nconstruites"
+construction -> dast: "images\nconstruites"
 controles -> publication: "images\ncontrôlées"
 publication -> release: "tous les jobs\nont réussi"
 ```
@@ -138,6 +140,7 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`publish:images`** | La publication des 3 images contrôlées, avec l'étiquette définitive. Attend `test:image` et `test:security:images`. |
 | **`sign:images`** | La signature des 3 images publiées (Cosign, sans clé), puis la vérification des signatures. Attend `publish:images`. |
 | **`test:performance`** | La rapidité de l'API sous charge. |
+| **`test:dast`** | Le scan passif de l'API et de l'interface lancées avec leurs services (OWASP ZAP) : en-têtes, cookies, fuites d'information. Non bloquant. Attend `build:images`. |
 | **`release`** | Le calcul de la version d'après les commits, puis le tag Git, la release GitLab et `CHANGELOG.md`. Attend tous les autres jobs. |
 
 Les noms suivent la forme `<famille>:<détail>` : `lint:` pour les analyses statiques, `test:` pour les tests (unitaires,
@@ -149,7 +152,7 @@ intégration, images, sécurité, performance), `build:`, `publish:` et `sign:` 
 |---|---|
 | **Indépendance** | Les jobs n'ont pas de dépendance entre eux, sauf Sonar, la chaîne des images et le job `release`, qui attend tous les autres. |
 | **Économie** | Les couches des images sont mises en cache dans le registre. Les images sont construites une seule fois, puis réutilisées par les contrôles et la publication. |
-| **Reproductibilité** | Chaque outil a une version précise. Trivy et Hadolint sont lancés depuis leur image officielle, désignée par son empreinte (`@sha256:…`). Les deux programmes encore téléchargés, container-structure-test et k6, sont vérifiés par leur somme de contrôle. |
+| **Reproductibilité** | Chaque outil a une version précise. Trivy, Hadolint, gitleaks et ZAP sont lancés depuis leur image officielle, désignée par son empreinte (`@sha256:…`). Les deux programmes encore téléchargés, container-structure-test et k6, sont vérifiés par leur somme de contrôle. |
 | **Traçabilité** | Les rapports sont conservés une semaine dans GitLab. |
 | **Sobriété** | Un nouveau commit annule la pipeline devenue inutile. Un job s'arrête après 5 minutes, 6 pour `build:images`. |
 | **Fiabilité** | Un job n'est relancé qu'en cas de panne du runner, jamais après un échec de test. |
@@ -173,7 +176,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Tests des images Docker](tests-images.md)** | La construction des images, les 24 contrôles de structure et l'analyse Trivy. |
 | **[Publication des images](publication-images.md)** | Le dépôt des images vérifiées dans le registre GitLab. |
 | **[Tests de performance](tests-performance.md)** | Les scénarios k6 et leurs seuils. |
-| **[Tests dynamiques de sécurité (ZAP)](tests-dynamiques.md)** | Le scan de l'application en marche (OWASP ZAP), prévu sur la recette et non implémenté dans le dépôt de démonstration. |
+| **[Tests dynamiques de sécurité (ZAP)](tests-dynamiques.md)** | Le scan passif de l'application en marche (OWASP ZAP) dans la pipeline, et les scans prévus sur la recette. |
 | **[Analyse SonarCloud](analyse-sonarcloud.md)** | La Quality Gate et ses résultats. |
 | **[Versions et release](versions-et-release.md)** | Le calcul de la version, le tag, la release GitLab et le journal des changements. |
 | **[Runner GitLab auto-hébergé](runner-auto-heberge.md)** | L'installation d'un runner sur un ordinateur de l'équipe pour ne plus consommer le quota de 400 minutes, ses réglages, et comment le désactiver. |
@@ -189,13 +192,13 @@ Le lint du code, la complexité, la mise en forme, le lint YAML et la recherche 
 | **Dépendances vulnérables (npm audit)** | `make audit` |
 | **Tous les contrôles, y compris ceux déjà dans la pipeline** | `make quality` |
 
-Un contrôle de plus est prévu dans la pipeline cible, mais pas dans le dépôt de démonstration : le **scan dynamique
-OWASP ZAP**. Il a besoin d'un environnement de recette déployé avec Keycloak. Voir la page
+Le **scan dynamique OWASP ZAP** est présent à son premier niveau (scan passif, sans Keycloak, non bloquant). Ses niveaux
+suivants, l'API authentifiée et le scan actif, sont prévus sur un environnement de recette déployé avec Keycloak. Voir la page
 [Tests dynamiques de sécurité](tests-dynamiques.md).
 
 !!! note "À savoir"
     La pipeline ne trie pas les commits selon les fichiers modifiés : un commit qui ne touche que la documentation
-    lance les vingt-deux jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
+    lance les vingt-cinq jobs et consomme du quota comme n'importe quel autre. Grouper les retouches de documentation en
     un seul commit reste donc la façon la plus simple d'économiser des minutes.
 
 !!! warning "Attention"

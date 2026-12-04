@@ -7,7 +7,7 @@
 | **Rôle** | Rassemble toutes les mesures de sécurité de la plateforme, de la connexion d'un membre jusqu'aux droits des conteneurs |
 | **Principe directeur** | Défense en profondeur : plusieurs barrières indépendantes, aucune n'étant supposée infaillible |
 | **Couches traitées** | Identité, échanges, secrets, conteneurs, application |
-| **Contrôles automatiques** | Dans la pipeline : gitleaks, Hadolint, container-structure-test, Trivy (images, dépendances, images d'Istio et images tierces) et SonarCloud |
+| **Contrôles automatiques** | Dans la pipeline : gitleaks, Hadolint, container-structure-test, Trivy (images, dépendances, images d'Istio et images tierces), SonarCloud et OWASP ZAP (scan passif de l'application lancée) |
 | **Périmètre** | Le cluster local du POC. Les écarts avec un environnement de production sont signalés page par page |
 
 ## Description
@@ -85,9 +85,9 @@ Chaque mesure est détaillée dans la page de sa couche.
 | **Conteneurs et cluster** | Aucun droit d'administrateur, disque en lecture seule, capacités retirées, jeton du cluster non monté, un compte de service par composant, ressources plafonnées, standards de sécurité des pods imposés, composants du maillage isolés, images sans outils de développement. | [Durcissement](durcissement.md) |
 | **Application** | Validation stricte des entrées et des messages NATS, requêtes SQL paramétrées, photos contrôlées et ré-encodées (taille bornée, métadonnées GPS retirées), limitation de débit, en-têtes de sécurité et politique de contenu, seule l'API exposée, erreurs qui ne révèlent rien, données personnelles réduites au minimum. | [Défenses applicatives](application.md) |
 
-Cinq contrôles de la [pipeline](../pipeline/index.md) vérifient automatiquement une partie de ces mesures : gitleaks
+Six contrôles de la [pipeline](../pipeline/index.md) vérifient automatiquement une partie de ces mesures : gitleaks
 sur les secrets oubliés dans le code, Hadolint sur les Dockerfile, Trivy sur les images, les dépendances, les trois
-images d'Istio et les images tierces, container-structure-test sur le contenu des images. La Quality Gate de SonarCloud
+images d'Istio et les images tierces, container-structure-test sur le contenu des images, OWASP ZAP sur les en-têtes et les cookies de l'API et de l'interface lancées. La Quality Gate de SonarCloud
 signale en plus les failles du code. La recherche de secrets se lance aussi en local avec `make secrets-scan`, avant
 l'envoi du code.
 

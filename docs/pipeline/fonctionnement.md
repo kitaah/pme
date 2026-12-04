@@ -65,7 +65,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 | **Cache de construction** | Les couches des images (notamment `npm ci`) sont conservées dans le registre GitLab, dans les dépôts `cache/`. Une couche n'est reconstruite que si ses fichiers changent. La couche `apk upgrade` des trois images est renouvelée chaque jour, pour recevoir les correctifs du système. |
 | **Images de base épinglées** | Les Dockerfile désignent `node` et `nginx-unprivileged` par leur empreinte (`@sha256:…`) et non par leur seule étiquette. Une mise à jour de l'image sur Docker Hub ne vide donc pas le cache de construction. |
 | **Dépendances de production à part** | Dans les Dockerfile de l'API et de la modération, les dépendances de production sont installées dans une étape dédiée, mise en cache tant que `package-lock.json` ne change pas. |
-| **Images officielles pour Trivy et Hadolint** | Les deux outils sont tirés du registre Docker, sans téléchargement depuis GitHub : moins de temps perdu et pas de panne due à ce site. Leur image est épinglée par son empreinte. |
+| **Images officielles pour Trivy, Hadolint, gitleaks et ZAP** | Ces outils sont tirés de leur registre d'images, sans téléchargement depuis GitHub : moins de temps perdu et pas de panne due à ce site. Leur image est épinglée par son empreinte. |
 | **Contrôles parallèles** | Les contrôles de structure (`test:image`) et les analyses de failles (`test:security:images`) tournent en même temps, dans deux jobs. Dans `test:image`, les trois images sont contrôlées ensemble. Trivy les analyse l'une après l'autre, car plusieurs Trivy en parallèle se disputent le verrou de son cache. |
 | **Annulation automatique** | Un nouveau commit annule la pipeline devenue inutile. |
 
@@ -73,7 +73,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 
 - Un job s'arrête après 5 minutes, ce qui protège le quota contre un blocage. `build:images`, qui construit trois images, dispose de 6 minutes.
 - Un job n'est relancé qu'en cas de panne du runner ou de l'API de GitLab, jamais après un test échoué.
-- Les versions de Trivy, Hadolint, container-structure-test et k6 sont fixées. Trivy et Hadolint sont lancés depuis leur image officielle, désignée par son empreinte : une étiquette Docker peut être réécrite, pas une empreinte. container-structure-test et k6 sont téléchargés, chacun vérifié par sa somme de contrôle, avec trois nouvelles tentatives si le téléchargement échoue.
+- Les versions de Trivy, Hadolint, gitleaks, ZAP, container-structure-test et k6 sont fixées. Trivy, Hadolint, gitleaks et ZAP sont lancés depuis leur image officielle, désignée par son empreinte : une étiquette Docker peut être réécrite, pas une empreinte. container-structure-test et k6 sont téléchargés, chacun vérifié par sa somme de contrôle, avec trois nouvelles tentatives si le téléchargement échoue.
 - Les mots de passe de test de la pipeline sont jetables : leurs services disparaissent à la fin du job.
 
 ## Quota
@@ -133,6 +133,7 @@ dépend de la machine et de sa connexion à internet. Sur un ordinateur portable
 | **`lint:yaml` échoue sur `new-line-at-end-of-file`** | Un fichier YAML ne se termine pas par un retour à la ligne : en ajouter un. Voir [Lint YAML](lint-yaml.md). |
 | **`test:integration` dépasse le délai** | Le téléchargement des images est lent : relancer le job. |
 | **`test:performance` sort avec le code 99** | Un seuil k6 est dépassé : lire le résumé et `api.log`. |
+| **`test:dast` est orange** | Le job est non bloquant : ouvrir les artefacts `zap-reports/` (rapports HTML). Un message « `/zap/wrk` is not mounted » ou « API injoignable » signale un problème de démarrage, pas une faille. |
 | **`release` échoue sur `EINVALIDGITLABTOKEN` ou `EGITNOPERMISSION`** | Le jeton `GITLAB_TOKEN` est absent, expiré ou n'a pas le droit de pousser sur la branche principale. Voir [Versions et release](versions-et-release.md). |
 | **Un test passe en local mais échoue en pipeline** | Vérifier la version de Node (24) et que `npm ci` reproduit les dépendances. |
 
