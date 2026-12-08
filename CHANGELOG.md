@@ -1,3 +1,15 @@
+## [0.5.0](https://gitlab.com/kitaah/pme/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+### Features
+
+* add make k9s and vm-k9s, install k9s on the VM with Ansible ([4c94686](https://gitlab.com/kitaah/pme/commit/4c94686b4a1619d6c6d76fbc0d0136ab435bf2c7))
+* add vm-hpa to follow the autoscaling on the VM ([e180293](https://gitlab.com/kitaah/pme/commit/e18029331e3b4be5ed644df7cb3ff712b432ff4f))
+
+### Bug Fixes
+
+* name integration tests after acceptance criteria and cover 401/403, 415 and status ([bb03962](https://gitlab.com/kitaah/pme/commit/bb0396227e06dd593816171433423a982ecfb817))
+* verify photo storage against a real Garage container ([84a414b](https://gitlab.com/kitaah/pme/commit/84a414b6e9c5600071b995d47720a36eef70abb2))
+
 ## [0.4.0](https://gitlab.com/kitaah/pme/compare/v0.3.0...v0.4.0) (2026-12-03)
 
 ### Features
