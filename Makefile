@@ -2,7 +2,7 @@
 # Reprend l'organisation du Makefile du projet Spring (minikube-up, deploy, redeploy, port-forward, logs...)
 # adaptee a la nouvelle pile : React / NestJS / NATS / Keycloak / PostgreSQL sur Minikube.
 
-.PHONY: help install test test-integration test-perf image-test \
+.PHONY: help install test test-integration test-photos test-perf image-test \
         lint format format-check lint-yaml lint-docker lint-k8s secrets-scan audit coverage sonar quality \
         minikube-up minikube-down resume helm ingress ingress-restart mesh-renew inotify istio istio-scan mesh-check authz-check netpol-check jwt-check smoke seed-listings seed-listings-clean cert-manager ca-cert ca-configmap metrics-server hpa tunnel hosts \
         env kubeseal sealed-secrets sealed-prereqs seal image image-api image-moderation image-frontend deploy redeploy restart undeploy reset \
@@ -143,7 +143,8 @@ help:
 	@echo ""
 	@echo "  Tests"
 	@echo "    make test                     - Tests unitaires (Jest : libs/common + api + moderation-service, Vitest : frontend)"
-	@echo "    make test-integration         - Tests d'integration avec PostgreSQL et NATS reels (Testcontainers, Docker requis)"
+	@echo "    make test-integration         - Tests d'integration avec PostgreSQL, NATS et Garage reels (Testcontainers, Docker requis)"
+	@echo "    make test-photos              - Seulement les tests du stockage des photos, avec un vrai Garage (Docker requis)"
 	@echo "    make test-perf                - Test de charge k6 (profil ci) : PostgreSQL et NATS jetables, API reelle (Docker et k6 requis)"
 	@echo "    make image-test               - Tests des images Docker (container-structure-test + Trivy)"
 	@echo ""
@@ -821,10 +822,14 @@ test:
 	cd moderation-service && npm test
 	cd frontend && npm test
 
-# Integration : PostgreSQL et NATS reels dans des conteneurs jetables (Testcontainers), a chaque demande de fusion
+# Integration : PostgreSQL, NATS et Garage reels dans des conteneurs jetables (Testcontainers), a chaque demande de fusion
 test-integration:
 	cd api && npm run test:integration
 	cd moderation-service && npm run test:integration
+
+# Stockage des photos seul : un vrai Garage (meme image que le cluster), sans PostgreSQL ni NATS. Plus rapide pour travailler sur PhotoStorageService.
+test-photos:
+	cd api && npm run test:integration -- photo-storage
 
 # Performance : meme scenario que le job test:performance de la pipeline (profil allege « ci »).
 # PostgreSQL et NATS sont lances dans des conteneurs jetables, sur des ports decales pour ne pas gener make port-forward.

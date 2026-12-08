@@ -243,7 +243,7 @@ La configuration est lue dans des variables d'environnement, fournies par Kubern
 | **`make api`** | Démarre l'API sur l'ordinateur et la redémarre à chaque modification du code. |
 | **`make moderation`** | Démarre le service de modération de la même façon. |
 | **`make test`** | Lance les tests unitaires des trois applications. |
-| **`make test-integration`** | Lance les tests avec une vraie base et un vrai broker, démarrés pour l'occasion par Docker. |
+| **`make test-integration`** | Lance les tests avec une vraie base, un vrai broker et un vrai stockage, démarrés pour l'occasion par Docker. |
 | **`make lint`** | Signale les erreurs probables, les fonctions trop complexes et les erreurs de type, comme le job `lint:code` de la pipeline. |
 | **`make format-check`** | Vérifie la mise en forme du code (Prettier), comme le job `lint:code`. |
 | **`make image-api`** | Construit l'image Docker de l'API dans le cluster. |

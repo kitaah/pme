@@ -57,7 +57,7 @@ Du contrôle le plus rapide au plus coûteux :
 | Type de test | Outil | Ce qu'il prouve | Nombre |
 |---|---|---|---|
 | **Unitaire** | Jest, Vitest | Chaque brique fonctionne seule, avec des doublures. | 393 tests |
-| **Intégration** | Jest, Testcontainers | Les briques fonctionnent avec une vraie base et un vrai broker, et chaque critère d'acceptation est vérifié. | 37 tests |
+| **Intégration** | Jest, Testcontainers | Les briques fonctionnent avec une vraie base, un vrai broker et un vrai stockage, et chaque critère d'acceptation est vérifié. | 41 tests |
 | **Image Docker** | container-structure-test, Trivy | L'image livrée est conforme et sans faille grave. | 24 contrôles de structure, plus l'analyse des failles des 3 images |
 | **Performance** | k6 | L'API tient la charge et respecte ses temps de réponse. | 1 scénario en CI |
 | **Lint YAML** | yamllint | Les fichiers de configuration sont bien écrits. | 1 job |

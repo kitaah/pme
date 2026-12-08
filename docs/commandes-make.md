@@ -6,7 +6,7 @@
 |---|---|
 | **Rôle** | Point d'entrée unique de toutes les opérations du projet : cluster, secrets, déploiement, observation, développement, qualité, tests et documentation |
 | **Fichier** | `Makefile`, à la racine du dépôt |
-| **Nombre de commandes** | 98 cibles, regroupées en treize thèmes ci-dessous (plus `seal-now`, étape interne de `make seal`) |
+docs: | **Nombre de commandes** | 98 cibles, regroupées en treize thèmes ci-dessous (plus `seal-now`, étape interne de `make seal`) |
 | **Aide intégrée** | `make help`, qui n'en liste qu'une partie : cette page est la liste complète |
 | **Configuration** | Variables en tête du `Makefile` (voir la dernière section) et fichier `.env` pour les mots de passe |
 
@@ -235,7 +235,8 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 | Commande | Description |
 |---|---|
 | **`make test`** | Tests unitaires : Jest pour le module commun, l'API et la modération, Vitest pour l'interface. |
-| **`make test-integration`** | Tests d'intégration de l'API et de la modération, avec PostgreSQL et NATS réels dans des conteneurs jetables. Docker requis. |
+| **`make test-integration`** | Tests d'intégration de l'API et de la modération, avec PostgreSQL, NATS et Garage réels dans des conteneurs jetables. Docker requis. |
+| **`make test-photos`** | Seulement les tests du stockage des photos, avec un vrai Garage : le plus rapide pour travailler sur l'envoi des photos. Docker requis. |
 | **`make test-perf`** | Test de charge k6, profil « ci » : PostgreSQL et NATS jetables, API réelle, mêmes seuils que la pipeline. Docker et k6 requis. |
 | **`make image-test`** | Teste les trois images : structure avec container-structure-test, puis failles HIGH et CRITICAL avec Trivy. Images construites au préalable (`make image`). Nécessite container-structure-test et Trivy installés sur l'ordinateur ; sinon, les jobs `test:image` et `test:security:images` de la pipeline font le même contrôle. |
 

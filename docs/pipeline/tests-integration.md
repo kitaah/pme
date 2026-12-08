@@ -4,21 +4,21 @@
 
 | Information | Détail |
 |---|---|
-| **Rôle** | Vérifie que les briques fonctionnent ensemble, avec une vraie base PostgreSQL et un vrai broker NATS |
+| **Rôle** | Vérifie que les briques fonctionnent ensemble, avec une vraie base PostgreSQL, un vrai broker NATS et un vrai stockage Garage |
 | **Job** | `test:integration` |
 | **Outils** | Jest et Testcontainers, sur un service Docker-in-Docker |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
-| **Nombre de tests** | 37 : 27 pour l'API et 10 pour le service de modération, dont 16 qui vérifient les critères d'acceptation |
+| **Nombre de tests** | 41 : 31 pour l'API et 10 pour le service de modération, dont 16 qui vérifient les critères d'acceptation |
 
 ## Description
 
-Les tests d'intégration vérifient que les briques fonctionnent ensemble, avec une vraie base PostgreSQL et un vrai broker NATS. Les tests unitaires utilisent des doublures. Ces tests-ci prouvent que les vrais composants s'entendent.
+Les tests d'intégration vérifient que les briques fonctionnent ensemble, avec une vraie base PostgreSQL, un vrai broker NATS et un vrai stockage Garage. Les tests unitaires utilisent des doublures. Ces tests-ci prouvent que les vrais composants s'entendent.
 
 **Le problème qu'ils résolvent.**
 Un test unitaire remplace la base et le broker par des doublures : il ne peut pas voir un désaccord entre le code et les vrais composants, comme une contrainte de la base ou le comportement réel du flux NATS.
 
 **Comment ils fonctionnent.**
-Testcontainers démarre un vrai PostgreSQL et un vrai NATS dans des conteneurs jetables, fournis par un Docker-in-Docker propre au job. Un faux Keycloak signe les jetons de test. Les tests de l'API l'appellent par HTTP avec [Supertest](../outils/supertest.md), comme le ferait le navigateur. Les conteneurs sont supprimés à la fin.
+Testcontainers démarre un vrai PostgreSQL, un vrai NATS et un vrai Garage dans des conteneurs jetables, fournis par un Docker-in-Docker propre au job. Un faux Keycloak signe les jetons de test. Les tests de l'API l'appellent par HTTP avec [Supertest](../outils/supertest.md), comme le ferait le navigateur. Les conteneurs sont supprimés à la fin.
 
 **Ils prouvent aussi la fonctionnalité métier.**
 Chaque critère d'acceptation du dépôt d'annonce a son test, nommé d'après lui (par exemple « CA-01.2 refuse une annonce sans jeton (401) et n'enregistre rien »). Le rapport de tests de la pipeline montre ainsi le résultat de chaque critère, sans job supplémentaire.
@@ -37,22 +37,24 @@ Chaque critère d'acceptation du dépôt d'annonce a son test, nommé d'après l
 
 ## Ce qui est vérifié
 
-La pipeline lance **37 tests d'intégration** dans un seul job : 27 pour l'API et 10 pour le service de modération.
+La pipeline lance **41 tests d'intégration** dans un seul job : 31 pour l'API et 10 pour le service de modération.
 
 | Élément réel | Version | Rôle dans les tests |
 |---|---|---|
 | **PostgreSQL** | 18 (image Alpine) | Stocke les annonces et la file de modération. |
 | **NATS avec JetStream** | 2.14 (image Alpine) | Transmet les événements entre l'API et la modération. |
+| **Garage** | 1.1.0 (image du cluster) | Stocke les photos des annonces, comme dans le POC (stockage objet compatible S3). |
 | **Faux Keycloak** | Serveur local | Signe les jetons, ce qui évite de démarrer le vrai Keycloak. |
 
-### API (27 tests)
+### API (31 tests)
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
 | **`api/test/integration/`**<br>**`listings.integration-spec.ts`** | 24 | Authentification, dépôt d'annonce, catégories, lieux de remise, validation, fichier refusé, lecture des annonces, sondes de santé. |
 | **`api/test/integration/`**<br>**`listings-broker.integration-spec.ts`** | 3 | Publication dans le vrai flux NATS, rejeu ignoré, erreur 503 si NATS tombe |
+| **`api/test/integration/`**<br>**`photo-storage.integration-spec.ts`** | 4 | Photo enregistrée dans le vrai Garage (WebP, réduite à 1 600 px), URL signée qui la relit à l'identique, suppression effective, fichier refusé sans rien écrire |
 
-Dans le premier fichier, NATS est remplacé par une doublure pour tester l'API seule. Le second fichier utilise le vrai NATS.
+Dans le premier fichier, NATS est remplacé par une doublure pour tester l'API seule. Le second fichier utilise le vrai NATS. Le troisième teste le service de photos seul contre un vrai Garage : le dépôt, le bucket et la clé sont créés au démarrage, comme le fait `make garage-init`.
 
 Ces tests envoient le dépôt en JSON, sans photo, sauf un : il envoie en multipart un fichier qui n'est pas une image.
 Le stockage des photos y est configuré mais injoignable, car le fichier est refusé au décodage, avant tout appel au
@@ -128,7 +130,7 @@ critère du backlog.
 |---|---|
 | **`api/test/integration/`** | Contient les tests d'intégration de l'API. |
 | **`moderation-service/test/integration/`** | Contient les tests d'intégration de la modération. |
-| **`api/test/support/infrastructure.ts`** | Démarre PostgreSQL et NATS dans des conteneurs jetables. |
+| **`api/test/support/infrastructure.ts`** | Démarre PostgreSQL, NATS et Garage dans des conteneurs jetables. |
 | **`api/test/support/jwt-helper.ts`** | Fournit le faux Keycloak et ses jetons de test. |
 | **`moderation-service/test/support/`** | Les mêmes fichiers d'appui pour la modération. |
 | **`api/test/support/jest-setup.ts`** | Fixe un délai large pour le téléchargement des images. |
@@ -142,6 +144,7 @@ critère du backlog.
 | Commande | Description |
 |---|---|
 | **`make test-integration`** | Lance les tests d'intégration de l'API et de la modération. |
+| **`make test-photos`** | Lance seulement les 4 tests du stockage des photos, avec un vrai Garage. |
 | **`cd api && npm run test:integration`** | Lance seulement ceux de l'API. |
 
 !!! note "À savoir"
@@ -149,7 +152,7 @@ critère du backlog.
     ainsi payé qu'une fois.
 
 !!! note "À savoir"
-    Les images de PostgreSQL et de NATS sont téléchargées par le miroir de Google. C'est plus rapide et sans limite de
+    Les images de PostgreSQL, de NATS et de Garage sont téléchargées par le miroir de Google. C'est plus rapide et sans limite de
     débit.
 
 !!! tip "Astuce"

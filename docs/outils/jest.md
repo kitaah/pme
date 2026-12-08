@@ -83,7 +83,7 @@ rapport -> sonar
 ## Rôle dans le projet
 
 - Il exécute les tests unitaires du module commun, de l'API et du service de modération, en parallèle dans la pipeline.
-- Il exécute aussi les tests d'intégration des deux services, avec les vrais PostgreSQL et NATS.
+- Il exécute aussi les tests d'intégration des deux services, avec les vrais PostgreSQL, NATS et Garage.
 - Il mesure la couverture avec Istanbul et fait échouer le job si elle passe sous le seuil.
 - Il produit le rapport JUnit, affiché dans l'onglet « Tests » de GitLab, grâce à jest-junit.
 - Sans lui, aucune régression du back-end ne serait détectée avant la mise en ligne.

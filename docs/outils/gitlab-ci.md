@@ -128,6 +128,7 @@ Chaque contrôle de la pipeline a son équivalent sur l'ordinateur, à lancer de
 | **`make test`** | Lance les tests unitaires, comme les jobs `test:unit:*`. |
 | **`make coverage`** | Lance les tests avec la couverture et ses seuils. |
 | **`make test-integration`** | Lance les tests d'intégration, comme le job `test:integration` (Docker démarré). |
+| **`make test-photos`** | Lance seulement les tests du stockage des photos, avec un vrai Garage (Docker démarré). |
 | **`make test-perf`** | Lance le test de charge k6, comme le job `test:performance` (Docker et k6 requis). |
 | **`make lint`** | Lance ESLint et le contrôle des types, comme le job `lint:code`. |
 | **`make format-check`** | Vérifie la mise en forme, comme le job `lint:code`. |

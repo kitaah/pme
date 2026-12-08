@@ -60,7 +60,7 @@ Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est
 | **Artefacts légers** | Seul le fichier de couverture utile est conservé, pas le rapport HTML. |
 | **Compression rapide** | Les archives de cache et d'artefacts se compressent vite plutôt que petit. |
 | **Un seul Docker pour l'intégration** | L'API et la modération partagent un démarrage de Docker-in-Docker. |
-| **Miroir d'images** | PostgreSQL et NATS sont téléchargés depuis le miroir de Google. |
+| **Miroir d'images** | PostgreSQL, NATS et Garage sont téléchargés depuis le miroir de Google. |
 | **Construction parallèle** | Les trois images sont construites en même temps avec BuildKit, dans un seul job (`build:images`). |
 | **Cache de construction** | Les couches des images (notamment `npm ci`) sont conservées dans le registre GitLab, dans les dépôts `cache/`. Une couche n'est reconstruite que si ses fichiers changent. La couche `apk upgrade` des trois images est renouvelée chaque jour, pour recevoir les correctifs du système. |
 | **Images de base épinglées** | Les Dockerfile désignent `node` et `nginx-unprivileged` par leur empreinte (`@sha256:…`) et non par leur seule étiquette. Une mise à jour de l'image sur Docker Hub ne vide donc pas le cache de construction. |

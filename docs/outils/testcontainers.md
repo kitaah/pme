@@ -4,8 +4,8 @@
 
 | Information | Détail |
 |---|---|
-| **Rôle** | Démarre de vrais PostgreSQL et NATS jetables pour les tests d'intégration, puis les supprime |
-| **Version** | Testcontainers 12, avec ses modules PostgreSQL et NATS |
+| **Rôle** | Démarre de vrais PostgreSQL, NATS et Garage jetables pour les tests d'intégration, puis les supprime |
+| **Version** | Testcontainers 12, avec ses modules PostgreSQL et NATS, et un conteneur générique pour Garage |
 | **Adresse en local** | Aucune : les conteneurs prennent un port libre choisi au hasard |
 
 ## Description
@@ -67,7 +67,7 @@ docker -> env
 
 ## Rôle dans le projet
 
-- Il démarre PostgreSQL et NATS pour les 37 tests d'intégration : 27 pour l'API et 10 pour le service de modération.
+- Il démarre PostgreSQL, NATS et Garage pour les 41 tests d'intégration : 31 pour l'API et 10 pour le service de modération.
 - Il utilise les mêmes versions que le cluster, ce qui évite les différences entre les tests et la production.
 - Il permet de vérifier des scénarios réels : un message conservé pendant l'arrêt du service de modération, un rejeu sans
   doublon, une panne du broker.
@@ -89,7 +89,7 @@ Les conteneurs démarrés sont les suivants :
 
 | Fichier ou dossier | Description |
 |---|---|
-| **`api/test/support/infrastructure.ts`** | Fonctions qui démarrent PostgreSQL et NATS, et attendent qu'une condition soit vraie. |
+| **`api/test/support/infrastructure.ts`** | Fonctions qui démarrent PostgreSQL, NATS et Garage (avec sa mise en service), et attendent qu'une condition soit vraie. |
 | **`moderation-service/test/support/`**<br>**`infrastructure.ts`** | Les mêmes fonctions pour le service de modération. |
 | **`*/test/support/jest-setup.ts`** | Fixe à 180 secondes le délai accordé aux tests. |
 | **`*/test/support/jwt-helper.ts`** | Faux Keycloak qui signe les jetons de test, sans conteneur. |
@@ -101,6 +101,7 @@ Testcontainers se lance avec [Jest](jest.md), Docker démarré.
 | Commande | Description |
 |---|---|
 | **`make test-integration`** | Lance les tests d'intégration des deux services depuis la racine du projet. |
+| **`make test-photos`** | Lance seulement les tests du stockage des photos, avec un vrai Garage. |
 | **`npm run test:integration`** | Les lance pour un seul module, depuis son dossier. |
 | **`docker ps`** | Montre les conteneurs de test en cours d'exécution, le temps de la série. |
 
