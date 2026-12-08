@@ -7,14 +7,14 @@
         minikube-up minikube-down resume helm ingress ingress-restart mesh-renew inotify istio istio-scan mesh-check authz-check netpol-check jwt-check smoke seed-listings seed-listings-clean cert-manager ca-cert ca-configmap metrics-server hpa tunnel hosts \
         env kubeseal sealed-secrets sealed-prereqs seal image image-api image-moderation image-frontend deploy redeploy restart undeploy reset \
         garage-secrets db-secrets seal-now garage-init \
-        pods logs logs-api logs-moderation logs-keycloak \
+        pods k9s logs logs-api logs-moderation logs-keycloak \
         port-forward stop-forward api moderation frontend \
         queues db-listings db-moderation \
         demo-stop-moderation demo-start-moderation demo-kill-api \
         app keycloak nats adminer prometheus grafana alloy \
         docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
         runner-dns runner-dns-on runner-dns-off \
-        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-hpa vm-ingress-restart vm-mesh-renew
+        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-hpa vm-k9s vm-ingress-restart vm-mesh-renew
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
 # fixe dans k8s/kustomization.yaml (voir la documentation, page Architecture).
@@ -123,6 +123,7 @@ help:
 	@echo ""
 	@echo "  Observation"
 	@echo "    make pods | logs-api | logs-moderation | logs-keycloak"
+	@echo "    make k9s                      - Ouvre k9s sur le namespace de l'application : pods, logs et evenements dans le terminal (q pour quitter)"
 	@echo "    make queues                   - Flux NATS : messages en attente / consommateurs"
 	@echo "    make db-listings              - Annonces en base (API)"
 	@echo "    make db-moderation            - File de moderation en base (service de moderation)"
@@ -632,6 +633,12 @@ reset: undeploy deploy
 pods:
 	kubectl -n $(NS) get pods
 
+# Interface en terminal pour suivre le cluster : pods, logs, evenements. `:ns` change de namespace, q quitte.
+# k9s n'est pas installe par le projet sur l'ordinateur (voir https://k9scli.io/topics/install/) ; Ansible l'installe sur la VM.
+k9s:
+	@command -v k9s >/dev/null || { echo "k9s absent : voir https://k9scli.io/topics/install/"; exit 1; }
+	k9s -n $(NS)
+
 logs: logs-moderation
 
 logs-api:
@@ -974,6 +981,7 @@ vm-help:
 	@echo "  make vm-tunnel                - Ouvre le tunnel SSH vers la VM : ports 80 et 443 de l'ordinateur (laisser ouvert, mot de passe demande)"
 	@echo "  make vm-tunnel-stop           - Ferme le tunnel depuis un autre terminal (si le terminal du tunnel est perdu)"
 	@echo "  make vm-hpa                   - Suit l'autoscaling sur la VM : charge, cible et nombre de pods (Ctrl+C pour quitter)"
+	@echo "  make vm-k9s                   - Ouvre k9s sur la VM : interface en terminal pour suivre les pods, logs et evenements (q pour quitter)"
 	@echo "  make vm-ingress-restart       - Redemarre Traefik sur la VM : a lancer en cas de 502 Bad Gateway partout"
 	@echo "  make vm-mesh-renew            - Renouvelle les certificats du maillage Istio sur la VM : a lancer en cas de CertificateExpired"
 
@@ -1066,6 +1074,11 @@ vm-tunnel-stop:
 vm-hpa:
 	$(VM_ADRESSE_REQUISE)
 	@ssh -t -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make hpa'
+
+# Equivalent de `make k9s`, lance sur la VM, ou Ansible installe k9s (role base).
+vm-k9s:
+	$(VM_ADRESSE_REQUISE)
+	@ssh -t -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make k9s'
 
 vm-ingress-restart:
 	$(VM_ADRESSE_REQUISE)

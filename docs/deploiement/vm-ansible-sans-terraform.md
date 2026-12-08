@@ -367,6 +367,7 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 | **`make vm-tunnel`** | Ouvre le tunnel SSH des ports 80 et 443 (partie 4, étape 2). Refuse de démarrer si ces ports sont déjà pris, et avertit si les pods ne sont pas encore prêts |
 | **`make vm-tunnel-stop`** | Ferme le tunnel depuis un autre terminal, si le terminal du tunnel est perdu (`make vm-stop` le ferme aussi ; sinon `Ctrl+C` suffit) |
 | **`make vm-hpa`** | Suit l'autoscaling sur la VM : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter |
+| **`make vm-k9s`** | Ouvre k9s sur la VM : interface en terminal pour suivre les pods, leurs logs et les événements. `q` pour quitter |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM. À lancer en cas de `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM. À lancer en cas de `CertificateExpired` ou de pods en erreur après <br/>une pause de la VM |
 
@@ -442,7 +443,7 @@ Les trois rôles s'exécutent dans cet ordre :
 
 | Rôle | Contenu | Droits |
 |---|---|---|
-| `base` | Paquets, Docker CE avec buildx, kubectl, minikube, groupe `docker`, pare-feu (seul le port 22 est ouvert) | `sudo` |
+| `base` | Paquets, Docker CE avec buildx, kubectl, minikube, k9s, groupe `docker`, pare-feu (seul le port 22 est ouvert) | `sudo` |
 | `application` | Récupération du dépôt, fichier `.env`, Helm, cluster Minikube, secrets chiffrés, images, déploiement, service de relance | Compte `deploy` |
 | `verification` | Attente des déploiements, `make smoke`, rapatriement du certificat et du `.env` | Compte `deploy` |
 
@@ -461,6 +462,7 @@ Les tâches d'installation ne sont pas refaites si elles sont déjà réalisées
 | `group_vars/all/vars.yml` | `repo_version` | `main` | Branche déployée |
 | `group_vars/all/vars.yml` | `minikube_memory`, `minikube_cpus` | `5120`, `2` | Ressources du cluster (valeurs du Makefile) |
 | `group_vars/all/vars.yml` | `minikube_version` | `1.38.1` | Version du paquet minikube installé. Si le téléchargement échoue (erreur 404), la remplacer par une version publiée |
+| `group_vars/all/vars.yml` | `k9s_version` | `0.51.0` | Version du paquet k9s installé. Si le téléchargement échoue (erreur 404), la remplacer par une version publiée |
 | `group_vars/all/vars.yml` | `kubectl_minor` | `v1.35` | Version mineure du dépôt Kubernetes pour `kubectl` : un écart d'une version avec le cluster est toléré |
 | `group_vars/all/vars.yml` | `local_output_dir` | `~/pme-vm` | Dossier de l'ordinateur où sont rapatriés le certificat et le `.env`, hors du dépôt |
 

@@ -184,6 +184,7 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 | Commande | Description |
 |---|---|
 | **`make pods`** | Affiche les pods du namespace applicatif et leur état. |
+| **`make k9s`** | Ouvre [k9s](outils/k9s.md) sur le namespace de l'application : pods, logs et événements dans le terminal. `q` pour quitter. k9s doit être installé sur l'ordinateur. |
 | **`make logs`** | Synonyme de `logs-moderation`. |
 | **`make logs-api`** | Suit en continu les logs de l'API (100 dernières lignes, puis le flux). |
 | **`make logs-moderation`** | Suit en continu les logs du service de modération. |
@@ -259,6 +260,7 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 | **`make vm-tunnel`** | Ouvre le tunnel SSH qui amène les ports 80 et 443 de l'ordinateur sur la VM. Laisser le terminal ouvert, `sudo` demandé. Le cluster local doit être arrêté. |
 | **`make vm-tunnel-stop`** | Ferme le tunnel SSH depuis un autre terminal, si le terminal du tunnel est perdu (`Ctrl+C` dans ce terminal fait la même chose ; `make vm-stop` l'appelle aussi). `sudo` demandé. |
 | **`make vm-hpa`** | Suit l'autoscaling sur la VM : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter. |
+| **`make vm-k9s`** | Ouvre [k9s](outils/k9s.md) sur la VM, sur le namespace de l'application (`make k9s` lancé sur la VM). `q` pour quitter, `:ns` pour changer de namespace. Installé par Ansible. |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM, à lancer en cas de `502 Bad Gateway` partout. |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM, à lancer en cas de `CertificateExpired`. |
 

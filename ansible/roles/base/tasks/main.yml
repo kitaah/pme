@@ -51,6 +51,16 @@
     deb: "https://github.com/kubernetes/minikube/releases/download/v{{ minikube_version }}/minikube_{{ minikube_version }}-0_amd64.deb"
   when: not minikube_bin.stat.exists
 
+- name: Tester la présence de k9s
+  ansible.builtin.stat:
+    path: /usr/bin/k9s
+  register: k9s_bin
+
+- name: Installer k9s (paquet .deb officiel)
+  ansible.builtin.apt:
+    deb: "https://github.com/derailed/k9s/releases/download/v{{ k9s_version }}/k9s_linux_amd64.deb"
+  when: not k9s_bin.stat.exists
+
 - name: Ajouter l'utilisateur de déploiement au groupe docker
   ansible.builtin.user:
     name: "{{ deploy_user }}"

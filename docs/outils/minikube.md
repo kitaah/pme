@@ -237,6 +237,7 @@ Le cluster est créé avec les paramètres suivants :
 | **`make lint-docker`** | Lance Hadolint sur les quatre Dockerfile du projet. La commande échoue dès qu'une règle de gravité `warning` ou `error` est enfreinte. |
 | **`make deploy`** | Applique les manifestes et déploie toute la plateforme. |
 | **`make pods`** | Affiche l'état de chaque pod. |
+| **`make k9s`** | Suit les pods, leurs logs et les événements dans [k9s](k9s.md), si l'outil est installé. |
 | **`make redeploy`** | Reconstruit et recharge les images, puis redémarre progressivement l'API, la modération et l'interface pour appliquer une modification du code. |
 | **`make undeploy`** | Supprime le namespace `pme`, donc la plateforme et ses données, volumes compris. |
 | **`make minikube-down`** | Arrête le cluster sans le supprimer. |

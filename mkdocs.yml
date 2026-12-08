@@ -52,6 +52,7 @@ nav:
       - Istio: outils/istio.md
       - Jest: outils/jest.md
       - k6: outils/k6.md
+      - k9s: outils/k9s.md
       - Keycloak: outils/keycloak.md
       - Kustomize: outils/kustomize.md
       - Loki: outils/loki.md
