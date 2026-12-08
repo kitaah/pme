@@ -129,7 +129,7 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`lint:yaml`** | Les fichiers YAML : manifestes Kubernetes, tests d'images et pipeline. |
 | **`lint:dockerfile`** | Les bonnes pratiques des 4 Dockerfile du projet. |
 | **`lint:commits`** | Le format des messages de commit de l'envoi (Conventional Commits), indispensable au calcul de la version. |
-| **`test:integration`** | Les 35 tests avec une vraie base et un vrai broker. |
+| **`test:integration`** | Les 37 tests avec une vraie base et un vrai broker, dont ceux des critères d'acceptation. |
 | **`test:security:secrets`** | Les secrets oubliés dans le code (clés, jetons, mots de passe), avec [gitleaks](recherche-secrets.md) et les règles de `.gitleaks.toml`. Le job échoue sur le premier secret trouvé ; sa valeur est masquée dans le journal et dans le rapport. |
 | **`test:security:dependencies`** | Les failles connues dans les dépendances, devDependencies comprises. |
 | **`test:security:istio`** | Les failles connues dans les 3 images d'Istio. Le job échoue sur une faille CRITICAL corrigeable. |
@@ -166,7 +166,7 @@ Le détail de ces règles se trouve dans la page [Fonctionnement](fonctionnement
 | **[Exigences qualité](exigences-qualite.md)** | Les exigences du projet et le test qui prouve chacune. |
 | **[Fonctionnement](fonctionnement.md)** | Déclenchement, optimisations, quota et lecture des résultats. |
 | **[Tests unitaires](tests-unitaires.md)** | La liste des 393 tests unitaires. |
-| **[Tests d'intégration](tests-integration.md)** | La liste des 35 tests d'intégration. |
+| **[Tests d'intégration](tests-integration.md)** | La liste des 37 tests d'intégration et des critères d'acceptation qu'ils vérifient. |
 | **[Lint du code](lint-code.md)** | ESLint, complexité, typage et mise en forme des 4 modules. |
 | **[Lint YAML](lint-yaml.md)** | Les règles yamllint appliquées aux fichiers YAML. |
 | **[Convention de commits](convention-commits.md)** | Le format des messages de commit, ses types, ses portées, et sa vérification. |

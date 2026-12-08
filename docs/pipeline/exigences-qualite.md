@@ -6,7 +6,7 @@
 |---|---|
 | **Rôle** | Relie chaque exigence de qualité du projet au test qui la prouve et au job qui le lance |
 | **Jobs concernés** | Tous les jobs de la pipeline |
-| **Référence** | Norme ISO/IEC 25010 pour les attributs de qualité |
+| **Référence** | Norme ISO/IEC 25010:2023 pour les attributs de qualité |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 
 ## Description
@@ -32,9 +32,10 @@ Le tableau associe chaque attribut de qualité à une exigence, à sa preuve (un
 
 | Attribut | Exigence | Preuve | Job |
 |---|---|---|---|
+| **Adéquation fonctionnelle** | Le dépôt d'annonce fait ce que demandent ses user stories. | 16 tests d'intégration, un ou plusieurs par critère d'acceptation, nommés d'après lui (voir [tests d'intégration](tests-integration.md#criteres-dacceptation-verifies)). | `test:integration` |
 | **Fiabilité** | Une annonce déposée n'est jamais perdue, même si un service tombe. | 53 tests unitaires (consommateur, contrat de l'événement, file de modération, publication, topologie et client NATS) : reprises, doublons, messages en échec, panne du broker. | `test:unit:*`, `test:integration` |
 | **Sécurité applicative** | Seul un membre connecté dépose une annonce, seul un modérateur lit la file. | 14 tests du module commun (jeton, rôles, décorateurs), complétés en intégration par les erreurs 401 et 403. | `test:unit:*`, `test:integration` |
-| **Robustesse des entrées** | Une annonce invalide est refusée avec une erreur claire. | 52 tests du DTO, 14 tests du stockage des photos (fichier non image refusé en 415, réduction, ré-encodage), et 5 cas refusés avec une erreur 400 en intégration. | `test:integration` |
+| **Robustesse des entrées** | Une annonce invalide est refusée avec une erreur claire. | 52 tests du DTO, 14 tests du stockage des photos (fichier non image refusé en 415, réduction, ré-encodage), et en intégration 6 cas refusés avec une erreur 400 et un fichier refusé en 415. | `test:integration` |
 | **Sécurité des images** | Les images n'ont ni compte root, ni secret, ni outil de développement. | Compte non root, aucun secret, aucune source ni outil de développement dans les 3 images, et Dockerfile conformes aux règles Hadolint. | `test:image`, `lint:dockerfile` |
 | **Secrets** | Aucun secret (clé, jeton, mot de passe) dans le code versionné. | Recherche gitleaks sur tous les fichiers du commit, avec les règles par défaut de l'outil et des exceptions justifiées. | `test:security:secrets` |
 | **Vulnérabilités** | Aucune faille grave et corrigeable ne part en production, ni dans les outils de build. | Analyse Trivy des 3 images et des dépendances, puis des 3 images d'Istio et des images tierces des manifestes, de Traefik et de cert-manager (blocage sur les failles CRITICAL). | `test:security:images`, `test:security:dependencies`, `test:security:istio`, `test:security:third-party` |
@@ -56,7 +57,7 @@ Du contrôle le plus rapide au plus coûteux :
 | Type de test | Outil | Ce qu'il prouve | Nombre |
 |---|---|---|---|
 | **Unitaire** | Jest, Vitest | Chaque brique fonctionne seule, avec des doublures. | 393 tests |
-| **Intégration** | Jest, Testcontainers | Les briques fonctionnent avec une vraie base et un vrai broker. | 35 tests |
+| **Intégration** | Jest, Testcontainers | Les briques fonctionnent avec une vraie base et un vrai broker, et chaque critère d'acceptation est vérifié. | 37 tests |
 | **Image Docker** | container-structure-test, Trivy | L'image livrée est conforme et sans faille grave. | 24 contrôles de structure, plus l'analyse des failles des 3 images |
 | **Performance** | k6 | L'API tient la charge et respecte ses temps de réponse. | 1 scénario en CI |
 | **Lint YAML** | yamllint | Les fichiers de configuration sont bien écrits. | 1 job |

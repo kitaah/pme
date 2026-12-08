@@ -38,4 +38,4 @@ Les pages suivent l'ordre du menu.
 | **Observabilité** | Prometheus, Grafana, Loki, Alloy |
 | **Intégration continue** | GitLab CI/CD|
 | **Déploiement** | Terraform et Ansible, sur une VM KVM |
-| **Qualité** | 393 tests unitaires, 35 d'intégration, couverture 100 %, Quality Gate SonarCloud |
+| **Qualité** | 393 tests unitaires, 37 d'intégration, couverture 100 %, Quality Gate SonarCloud |

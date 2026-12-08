@@ -66,7 +66,11 @@ app -> base
 ## Rôle dans le projet
 
 - Il envoie les requêtes des tests d'intégration de l'API et du service de modération.
-- Il vérifie les codes de réponse : 201 pour un dépôt valide, 400 pour une saisie invalide, 401 et 403 pour les accès refusés.
+- Il vérifie les codes de réponse : 201 pour un dépôt valide, 400 pour une saisie invalide, 401 et 403 pour les accès refusés,
+  415 pour un fichier qui n'est pas une image, 503 si NATS est injoignable.
+- Il envoie aussi un dépôt en multipart, avec un fichier joint, comme le formulaire de l'interface.
+- Il prouve ainsi les critères d'acceptation du dépôt d'annonce : chaque test de critère porte son identifiant
+  (voir [tests d'intégration](../pipeline/tests-integration.md#criteres-dacceptation-verifies)).
 - Il joint aux requêtes des jetons signés par le faux Keycloak, pour tester la sécurité pour de vrai.
 - Il ne sert que dans les tests d'intégration : les tests unitaires n'ont pas besoin de HTTP.
 - Sans lui, les routes ne seraient testées que par les scripts manuels, après le déploiement.
