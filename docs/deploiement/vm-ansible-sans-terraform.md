@@ -366,6 +366,7 @@ dépannage) sont dans la page [Usage courant de la VM](usage-courant.md).
 | **`make vm-deploy`** | Lance le playbook (partie 3, étape 2). Demande le mot de passe Vault. |
 | **`make vm-tunnel`** | Ouvre le tunnel SSH des ports 80 et 443 (partie 4, étape 2). Refuse de démarrer si ces ports sont déjà pris, et avertit si les pods ne sont pas encore prêts |
 | **`make vm-tunnel-stop`** | Ferme le tunnel depuis un autre terminal, si le terminal du tunnel est perdu (`make vm-stop` le ferme aussi ; sinon `Ctrl+C` suffit) |
+| **`make vm-hpa`** | Suit l'autoscaling sur la VM : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM. À lancer en cas de `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM. À lancer en cas de `CertificateExpired` ou de pods en erreur après <br/>une pause de la VM |
 

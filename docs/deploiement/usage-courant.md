@@ -44,6 +44,7 @@ déploiement, pour qu'on les lance en connaissance de cause.
 | **`make vm-ip`** | Afficher l'adresse de la VM, demandée à libvirt |
 | **`make vm-inventaire`** | Écrire cette adresse dans `ansible/inventaire.ini` (fait par `make vm-deploy`) |
 | **`make vm-deploy`** | Mettre à jour la plateforme avec Ansible (mot de passe Vault demandé). |
+| **`make vm-hpa`** | Suivre l'autoscaling sur la VM : charge, cible et nombre de pods (`Ctrl+C` pour quitter) |
 | **`make vm-ingress-restart`** | Corriger un `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Corriger un `CertificateExpired` ou des pods en erreur après une pause |
 | **`make vm-help`** | Lister ces commandes |

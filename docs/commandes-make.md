@@ -258,6 +258,7 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 | **`make vm-deploy`** | Déploie ou met à jour la plateforme sur la VM avec Ansible. Le mot de passe Vault est demandé. |
 | **`make vm-tunnel`** | Ouvre le tunnel SSH qui amène les ports 80 et 443 de l'ordinateur sur la VM. Laisser le terminal ouvert, `sudo` demandé. Le cluster local doit être arrêté. |
 | **`make vm-tunnel-stop`** | Ferme le tunnel SSH depuis un autre terminal, si le terminal du tunnel est perdu (`Ctrl+C` dans ce terminal fait la même chose ; `make vm-stop` l'appelle aussi). `sudo` demandé. |
+| **`make vm-hpa`** | Suit l'autoscaling sur la VM : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter. |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM, à lancer en cas de `502 Bad Gateway` partout. |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM, à lancer en cas de `CertificateExpired`. |
 

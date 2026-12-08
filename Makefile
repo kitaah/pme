@@ -14,7 +14,7 @@
         app keycloak nats adminer prometheus grafana alloy \
         docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
         runner-dns runner-dns-on runner-dns-off \
-        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-ingress-restart vm-mesh-renew
+        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-hpa vm-ingress-restart vm-mesh-renew
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
 # fixe dans k8s/kustomization.yaml (voir la documentation, page Architecture).
@@ -973,6 +973,7 @@ vm-help:
 	@echo "  make vm-deploy                - Deploie ou met a jour la plateforme sur la VM avec Ansible (mot de passe Vault demande)"
 	@echo "  make vm-tunnel                - Ouvre le tunnel SSH vers la VM : ports 80 et 443 de l'ordinateur (laisser ouvert, mot de passe demande)"
 	@echo "  make vm-tunnel-stop           - Ferme le tunnel depuis un autre terminal (si le terminal du tunnel est perdu)"
+	@echo "  make vm-hpa                   - Suit l'autoscaling sur la VM : charge, cible et nombre de pods (Ctrl+C pour quitter)"
 	@echo "  make vm-ingress-restart       - Redemarre Traefik sur la VM : a lancer en cas de 502 Bad Gateway partout"
 	@echo "  make vm-mesh-renew            - Renouvelle les certificats du maillage Istio sur la VM : a lancer en cas de CertificateExpired"
 
@@ -1060,7 +1061,12 @@ vm-tunnel-stop:
 	@sudo -v
 	@if sudo pkill -f "[s]sh -N -o ExitOnForwardFailure=yes"; then echo "Tunnel ferme."; else echo "Aucun tunnel ouvert."; fi
 
-# Equivalents de `make ingress-restart` et `make mesh-renew`, lances sur la VM (c'est son cluster qui est concerne).
+# Equivalents de `make hpa`, `make ingress-restart` et `make mesh-renew`, lances sur la VM (c'est son cluster qui est concerne).
+# -t : terminal alloue, pour que Ctrl+C arrete aussi le `kubectl get -w` de la VM.
+vm-hpa:
+	$(VM_ADRESSE_REQUISE)
+	@ssh -t -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make hpa'
+
 vm-ingress-restart:
 	$(VM_ADRESSE_REQUISE)
 	@ssh -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make ingress-restart'
