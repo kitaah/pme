@@ -78,7 +78,7 @@ describe('API annonces avec NATS (integration)', () => {
     await Promise.all([postgres?.stop(), nats?.stop()]);
   });
 
-  it('publie dans le flux un message au contrat attendu par le service de moderation', async () => {
+  it('CA-01.5 publie dans le flux un message au contrat attendu par le service de moderation', async () => {
     // Given : le service de moderation n'est pas la ; on lit le flux comme le ferait son consommateur
     const consumer = await connection.jetstream().consumers.get(LISTINGS_STREAM, TEST_CONSUMER);
 
@@ -119,7 +119,7 @@ describe('API annonces avec NATS (integration)', () => {
     expect(await consumer.next({ expires: 2000 })).toBeNull();
   });
 
-  it("repond 503 et ne garde pas l'annonce quand NATS tombe", async () => {
+  it("CA-03.3 refuse le depot (503) et ne garde pas l'annonce quand NATS tombe", async () => {
     // Given : le broker est arrete
     await dataSource.query('TRUNCATE listings');
     await connection.close().catch(() => undefined);

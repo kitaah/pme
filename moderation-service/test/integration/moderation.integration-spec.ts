@@ -88,7 +88,7 @@ describe('Service de moderation (integration)', () => {
   });
 
   describe('consommation de l evenement annonce soumise', () => {
-    it("place l'annonce dans la file de moderation et acquitte le message", async () => {
+    it("CA-03.1 place l'annonce dans la file de moderation et acquitte le message", async () => {
       const message = fakeMessage(event());
 
       await consumer.handle(message);
@@ -99,7 +99,7 @@ describe('Service de moderation (integration)', () => {
       expect(message.nak).not.toHaveBeenCalled();
     });
 
-    it('est idempotent : un message rejoue est acquitte sans creer de doublon', async () => {
+    it('CA-03.1 est idempotent : un message rejoue est acquitte sans creer de doublon', async () => {
       await consumer.handle(fakeMessage(event()));
       const replay = fakeMessage(event());
 

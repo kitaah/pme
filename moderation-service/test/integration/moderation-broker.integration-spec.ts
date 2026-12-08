@@ -131,7 +131,7 @@ describe('Service de moderation avec NATS (integration)', () => {
     expect(await messagesIn(LISTINGS_DLQ_STREAM)).toBe(0);
   });
 
-  it('conserve le message tant que le service est arrete, puis le traite au demarrage', async () => {
+  it('CA-03.2 conserve le message tant que le service est arrete, puis le traite au demarrage', async () => {
     // Given : le service de moderation est arrete (application initialisee, consommateur non demarre)
     const { application, dataSource } = await buildApp();
 
