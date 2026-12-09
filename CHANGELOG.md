@@ -1,3 +1,13 @@
+## [0.6.0](https://gitlab.com/kitaah/pme/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+### Features
+
+* add scaling and availability test (make charge, make vm-charge) ([328bc01](https://gitlab.com/kitaah/pme/commit/328bc012e6a4e449bc6309de8e3b66f19c045675))
+
+### Bug Fixes
+
+* wait for per-pod metrics before the load and stop k6 after the pod loss ([0ec891b](https://gitlab.com/kitaah/pme/commit/0ec891b2f83dcb7a58251fd289476532ad7a9eba))
+
 ## [0.5.0](https://gitlab.com/kitaah/pme/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 ### Features
