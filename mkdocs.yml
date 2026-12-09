@@ -102,6 +102,7 @@ nav:
       - VM, Terraform et Ansible: deploiement/vm-ansible.md
       - VM et Ansible, sans Terraform: deploiement/vm-ansible-sans-terraform.md
       - Usage courant de la VM: deploiement/usage-courant.md
+      - Lancer le test de montée en charge: deploiement/test-montee-en-charge.md
   - Sécurité:
       - Vue d'ensemble: securite/index.md
       - Authentification: securite/authentification.md

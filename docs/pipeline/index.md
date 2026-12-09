@@ -8,7 +8,7 @@
 | **Plateforme** | GitLab CI/CD, offre gratuite (400 minutes de calcul par mois sur les runners partagés), configurée par le fichier `.gitlab-ci.yml` à la racine du dépôt. Les jobs peuvent aussi tourner sur un [runner auto-hébergé](runner-auto-heberge.md), non décompté |
 | **Déclencheur** | Chaque commit ou fusion sur la branche principale (`main`) |
 | **Durée visée** | Moins de 5 minutes par pipeline sur les runners partagés (environ 7 minutes sur le runner auto-hébergé d'un ordinateur portable), chaque job étant limité à 5 minutes (6 pour la construction des images) |
-| **Nombre de jobs** | 25 jobs, répartis en 16 familles |
+| **Nombre de jobs** | 25 jobs automatiques, répartis en 16 familles, et 1 job manuel |
 
 ## Description
 
@@ -116,7 +116,7 @@ publication -> release: "tous les jobs\nont réussi"
 
 ## Les jobs
 
-Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers modifiés par le commit : aucun n'est lancé à la main.
+Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers modifiés par le commit : aucun n'est lancé à la main, sauf `test:performance:scale`, signalé dans le tableau.
 
 | Job | Ce qu'il contrôle |
 |---|---|
@@ -140,6 +140,7 @@ Tous ces jobs tournent à **chaque** pipeline, quels que soient les fichiers mod
 | **`publish:images`** | La publication des 3 images contrôlées, avec l'étiquette définitive. Attend `test:image` et `test:security:images`. |
 | **`sign:images`** | La signature des 3 images publiées (Cosign, sans clé), puis la vérification des signatures. Attend `publish:images`. |
 | **`test:performance`** | La rapidité de l'API sous charge. |
+| **`test:performance:scale`** | Job **manuel**, lancé par un clic : le test de montée en charge sur la VM (ajout de pods par l'autoscaler, perte d'un pod). Il ne bloque ni la pipeline ni la release. Voir [Lancer le test de montée en charge](../deploiement/test-montee-en-charge.md). |
 | **`test:dast`** | Le scan passif de l'API et de l'interface lancées avec leurs services (OWASP ZAP) : en-têtes, cookies, fuites d'information. Non bloquant. Attend `build:images`. |
 | **`release`** | Le calcul de la version d'après les commits, puis le tag Git, la release GitLab et `CHANGELOG.md`. Attend tous les autres jobs. |
 

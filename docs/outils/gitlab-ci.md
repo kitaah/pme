@@ -59,8 +59,8 @@ couverture produits par les tests, et les images suivent une chaîne : `build:im
 longue, et non la somme de tous les jobs.
 
 **Tous les contrôles tournent à chaque pipeline.**
-Aucun job n'est manuel et aucun ne dépend des fichiers modifiés : chaque commit sur la branche principale passe par la
-chaîne complète. Cela donne un résultat lisible d'un coup d'œil et ne laisse aucune image publiée sans avoir été contrôlée.
+Un seul job est manuel (`test:performance:scale`, hors du verdict) et aucun ne dépend des fichiers modifiés : chaque commit sur la
+branche principale passe par la chaîne complète. Cela donne un résultat lisible d'un coup d'œil et ne laisse aucune image publiée sans avoir été contrôlée.
 La durée reste courte parce que les jobs sont indépendants et que les couches des images sont mises en cache dans le
 registre. Le quota de 400 minutes mensuelles se protège en groupant
 les modifications en peu de commits, ou en exécutant les jobs sur un [runner auto-hébergé](../pipeline/runner-auto-heberge.md).
@@ -86,11 +86,11 @@ modifié sur le serveur d'origine serait détecté.
 
 ## Rôle dans le projet
 
-- Il exécute les vingt-cinq jobs de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
+- Il exécute les vingt-cinq jobs automatiques de la pipeline : tests unitaires, analyse SonarCloud, lint du code (ESLint, complexité,
   typage, Prettier), lint YAML, lint des messages de commit, lint des Dockerfile, recherche de secrets, tests d'intégration, analyse des dépendances, analyse des images
   d'Istio, construction, contrôle (structure et failles) et publication des images, scan dynamique ZAP, tests de performance, création de la version.
 - Ses jobs suivent la forme `<famille>:<détail>` : `lint:`, `test:`, `build:`, `publish:` et `quality:`. Le job `release` fait exception : il est seul de sa famille.
-- Il ne se déclenche que sur la branche principale, et lance tous les jobs à chaque pipeline, sans lancement manuel.
+- Il ne se déclenche que sur la branche principale, et lance tous les jobs à chaque pipeline, sauf un job manuel : `test:performance:scale` (test de montée en charge sur la VM).
 - Il publie les images vérifiées dans le registre de conteneurs du projet.
 - Il publie les rapports de tests et de couverture dans l'interface de GitLab.
 - Il conserve le résultat de chaque pipeline, ce qui prouve que chaque modification a été contrôlée.

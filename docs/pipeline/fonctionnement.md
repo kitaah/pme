@@ -33,9 +33,10 @@ Les règles de déclenchement, les optimisations (cache, jobs indépendants, ann
 
 La pipeline ne se lance que sur la branche principale. Un commit sur une autre branche ne déclenche rien.
 
-Ensuite, **tous les jobs se lancent à chaque pipeline**, quels que soient les fichiers modifiés. Aucun job n'est manuel :
-une pipeline donne donc toujours le tableau complet des contrôles, ce qui rend le résultat lisible d'un coup d'œil et
-simple à présenter.
+Ensuite, **tous les jobs se lancent à chaque pipeline**, quels que soient les fichiers modifiés, à une seule exception :
+`test:performance:scale`, un job manuel qui attend un clic (le test de montée en charge sur la VM de démonstration). Il
+n'entre pas dans le verdict : il ne bloque ni la pipeline ni la release. Une pipeline donne donc toujours le tableau
+complet des contrôles, ce qui rend le résultat lisible d'un coup d'œil et simple à présenter.
 
 Ce choix a un coût : chaque pipeline consomme le temps de tous les jobs. Il est compensé par la rapidité de chaque job
 (voir les optimisations ci-dessous) et par l'annulation automatique d'une pipeline devenue obsolète.
@@ -113,9 +114,9 @@ dépend de la machine et de sa connexion à internet. Sur un ordinateur portable
 | Statut | Signification |
 |---|---|
 | **Réussi (vert)** | Tous les contrôles sont passés. |
-| **Avertissement (orange)** | Un job toléré a échoué. Aucun job n'est toléré aujourd'hui : tous les contrôles sont bloquants. |
+| **Avertissement (orange)** | Un job toléré a échoué : `test:dast` (scan ZAP) ou le job manuel `test:performance:scale`. Tous les autres contrôles sont bloquants. |
 | **Échoué (rouge)** | Un contrôle obligatoire a échoué. |
-| **Manuel (gris)** | Le job attend un clic pour se lancer. Aucun job du projet n'est manuel aujourd'hui. |
+| **Manuel (gris)** | Le job attend un clic pour se lancer. Seul `test:performance:scale` l'est : voir [Lancer le test de montée en charge](../deploiement/test-montee-en-charge.md). |
 
 ## Dépannage
 

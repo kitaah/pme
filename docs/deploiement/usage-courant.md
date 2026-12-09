@@ -45,7 +45,7 @@ déploiement, pour qu'on les lance en connaissance de cause.
 | **`make vm-inventaire`** | Écrire cette adresse dans `ansible/inventaire.ini` (fait par `make vm-deploy`) |
 | **`make vm-deploy`** | Mettre à jour la plateforme avec Ansible (mot de passe Vault demandé). |
 | **`make vm-hpa`** | Suivre l'autoscaling sur la VM : charge, cible et nombre de pods (`Ctrl+C` pour quitter) |
-| **`make vm-charge`** | Tester la montée en charge et la disponibilité, en 2 minutes 30 environ, sans rien saisir |
+| **`make vm-charge`** | Tester la montée en charge et la disponibilité, en 2 minutes 30 environ, sans rien saisir ([détails et job de pipeline](test-montee-en-charge.md)) |
 | **`make vm-k9s`** | Suivre les pods, leurs logs et les événements dans une interface en terminal (`q` pour quitter) |
 | **`make vm-ingress-restart`** | Corriger un `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Corriger un `CertificateExpired` ou des pods en erreur après une pause |
@@ -133,6 +133,7 @@ Les commandes se règlent en ligne de commande, comme les autres cibles du proje
 
 - [Déploiement sur une VM](vm-ansible.md) : création de la VM, Ansible, premier déploiement, travail en équipe, changement
   de mot de passe, dépannage
+- [Lancer le test de montée en charge](test-montee-en-charge.md) : à la main ou par le job manuel de la pipeline
 - [Commandes make](../commandes-make.md) : la liste complète des commandes du projet
 - [Ansible](../outils/ansible.md) : la fiche de l'outil
 - [Terraform](../outils/terraform.md) : la fiche de l'outil qui crée la VM

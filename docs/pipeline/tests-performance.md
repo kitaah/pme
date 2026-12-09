@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Vérifie que l'API reste rapide et fiable quand plusieurs utilisateurs s'en servent en même temps |
-| **Job** | `test:performance` ; le test de montée en charge, hors pipeline, se lance avec `make charge` ou `make vm-charge` |
+| **Job** | `test:performance` ; le test de montée en charge se lance à la demande : `make charge`, `make vm-charge` ou le job manuel `test:performance:scale` |
 | **Outil** | k6 1.4.0 |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 | **Seuil principal** | 95 % des dépôts d'annonce répondent en moins de 500 ms |
@@ -116,10 +116,14 @@ Les deux commandes lancent le même script, `scripts/scaling-test.sh` :
 | **5. Perte d'un pod** | Un pod de l'API est supprimé dès que l'autoscaler en a ajouté un (attente de 2 minutes au plus : metrics-server peut être lent), puis 10 secondes plus tard. | Il est recréé, et les erreurs restent sous 1 %. |
 | **6. Bilan et retour à la normale** | Pods au plus fort de la charge, p95, taux d'erreurs. Le membre de test est supprimé et les limites de débit sont rétablies, même en cas d'échec. | La commande échoue si un des attendus manque. |
 
-**Pourquoi hors pipeline.**
-En entreprise, ce test vise la recette, un cluster proche de la production, et se lance avant un pic de
-fréquentation : il est trop long et trop dépendant de la machine pour tourner à chaque commit. Les runners de la
-pipeline n'ont d'ailleurs pas de cluster Kubernetes. Ici, le Minikube de la VM joue le rôle de la recette.
+**Pourquoi pas à chaque commit.**
+En entreprise, ce test tourne dans un job de pipeline dédié, sur la recette, un cluster proche de la production : il
+est planifié (chaque nuit ou chaque semaine) et lancé à la demande avant une mise en production ou un pic de
+fréquentation. Il est trop long et trop dépendant de l'environnement pour tourner à chaque commit, et un lancement sur
+un ordinateur ne sert qu'à mettre au point le script. Ici, le Minikube de la VM joue le rôle de la recette, et le job
+**manuel** `test:performance:scale` s'y connecte en SSH pour lancer le même test. Il n'est pas planifié, parce que la VM
+n'est pas allumée en permanence : il démarre sur un clic, n'allonge pas la pipeline et ne la bloque pas (voir
+[Lancer le test de montée en charge](../deploiement/test-montee-en-charge.md)).
 
 **Le jeton, sans rien saisir.**
 L'API et Traefik n'acceptent que les jetons du client `pme-web`, l'interface, qui n'autorise que la connexion par le
@@ -149,15 +153,16 @@ par la ligne de commande d'administration de Keycloak, exécutée dans son pod, 
 ## Quand il se lance
 
 - `test:performance` : sur la branche principale, à chaque pipeline.
-- Test de montée en charge : à la demande, avec `make charge` ou `make vm-charge`, hors pipeline.
+- Test de montée en charge : à la demande, avec `make charge` ou `make vm-charge`, ou par le job manuel
+  `test:performance:scale` de la pipeline, qui ne démarre que sur un clic et ne bloque ni la pipeline ni la release.
 
 ## Où voir le résultat
 
 - **Log du job** : le résumé de k6, avec chaque seuil marqué réussi ou échoué.
 - **Artefacts du job** : `summary.json` (mesures de k6), `api.log` et `environment.log`, conservés une semaine.
 - **Statut de la pipeline** : le job échoue, avec le code de sortie 99, si un seuil est dépassé.
-- **Test de montée en charge** : le terminal affiche l'évolution des pods et de la charge toutes les 5 secondes, puis
-  le bilan. `scaling-results/` contient `summary.json`, `hpa.log` et `k6.log`. Un échec signale la cause : seuils de k6,
+- **Test de montée en charge** : le terminal (ou le log du job manuel) affiche l'évolution des pods et de la charge
+  toutes les 5 secondes, puis le bilan. Le job manuel conserve `scaling-results/` en artefact pendant une semaine. `scaling-results/` contient `summary.json`, `hpa.log` et `k6.log`. Un échec signale la cause : seuils de k6,
   autoscaler qui ne réagit pas, ou pod non recréé.
 - **En cas d'échec avant ou pendant le test** (service injoignable, identifiants refusés, API qui ne démarre pas) : le log du job affiche la fin de `environment.log` (faux Keycloak et flux NATS), puis celle de `api.log`.
 
@@ -184,6 +189,7 @@ par la ligne de commande d'administration de Keycloak, exécutée dans son pod, 
 | **`make test-perf`** | Rejoue le job `test:performance` : PostgreSQL et NATS jetables, API réelle, profil « ci ». |
 | **`make charge`** | Test de montée en charge sur le Minikube de l'ordinateur (tunnel ouvert, k6 installé). Le jeton est demandé sans être affiché. |
 | **`make vm-charge`** | Le même test sur la VM, lancé depuis l'ordinateur. |
+| **Job `test:performance:scale`** | Le même test sur la VM, lancé par un clic sur ▶ dans la pipeline GitLab. |
 
 Les résultats sont écrits dans `perf-results/` (`summary.json`, `api.log`). Les conteneurs sont supprimés à la fin, même si un seuil est dépassé.
 Ceux du test de montée en charge sont dans `scaling-results/`, sur l'ordinateur ou sur la VM selon la commande.
@@ -194,6 +200,7 @@ Ceux du test de montée en charge sont dans `scaling-results/`, sur l'ordinateur
 
 ## Pour aller plus loin
 
+- [Lancer le test de montée en charge](../deploiement/test-montee-en-charge.md) : pas à pas, à la main ou depuis la pipeline
 - [Fiche k6 du projet](../outils/k6.md)
 - [Documentation de k6](https://grafana.com/docs/k6/latest/)
 - [Seuils dans k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/)
