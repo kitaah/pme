@@ -8,7 +8,7 @@
 | **Cluster visé** | Le Minikube de la VM `pme-vm` |
 | **Deux façons de le lancer** | **A.** À la main, depuis l'ordinateur : `make vm-charge`<br>**B.** Depuis la pipeline GitLab : job manuel `test:performance:scale` |
 | **Durée** | Environ 2 minutes 30 de test, plus 1 à 2 minutes de préparation |
-| **Résultats** | Le dossier `scaling-results/` : `summary.json`, `hpa.log` et `k6.log` |
+| **Résultats** | Le dossier `scaling-results/` : `summary.json`, `hpa.log`, `k6.log` et `version.txt` (version testée) |
 | **Pré-requis commun** | La VM est créée et déployée une première fois ([Déploiement sur une VM](vm-ansible.md)) |
 
 ## Description
@@ -105,7 +105,7 @@ C'est la façon la plus simple : aucune configuration, une seule commande.
     make vm-charge VUS=60
     ```
 
-4. Lire le bilan affiché en fin de test : nombre de pods au départ et au plus fort de la charge, p95 du dépôt et de la
+4. Lire la version testée, affichée en premier, puis le bilan affiché en fin de test : nombre de pods au départ et au plus fort de la charge, p95 du dépôt et de la
    consultation, taux d'erreurs, pod supprimé recréé. La dernière ligne doit indiquer `OK  montee en charge et
    disponibilite demontrees`.
 
@@ -178,8 +178,12 @@ Le job `test:performance:scale` se connecte à la VM en SSH et y lance `make cha
 
 1. Démarrer la VM et vérifier la pile, puis déployer si besoin (voir « Avant de commencer »).
 2. Dans GitLab, ouvrir *Build > Pipelines*, puis la dernière pipeline de `main`.
-3. Dans la colonne `performance`, cliquer sur ▶ à droite de `test:performance:scale`.
-4. Ouvrir le job pour suivre son log. En parallèle, `make vm-hpa` montre l'autoscaler en direct.
+3. Dans la colonne `performance`, cliquer sur le nom du job `test:performance:scale`. La page du job propose un champ
+   *Variables* : pour changer le nombre d'utilisateurs, saisir la clé `VUS` et la valeur voulue (par exemple `60`).
+   Sans rien saisir, le test utilise 40 utilisateurs. Cliquer ensuite sur *Run job* (ou directement sur ▶ depuis la
+   pipeline).
+4. Suivre le log du job. Sa première ligne utile indique la version testée : un avertissement apparaît si ce n'est pas
+   celle du commit de la pipeline. En parallèle, `make vm-hpa` montre l'autoscaler en direct.
 5. Lire le bilan en fin de log, puis télécharger les résultats depuis le panneau de droite : *Job artifacts > Download*.
    Ils sont conservés une semaine.
 
@@ -190,6 +194,11 @@ Le job `test:performance:scale` se connecte à la VM en SSH et y lance `make cha
 !!! note "À savoir"
     Le job est « autorisé à échouer » : s'il échoue, la pipeline passe en orange (avertissement), mais la release n'est
     pas bloquée. Un échec est une mesure, pas une panne : le job n'est jamais relancé automatiquement.
+
+!!! note "À savoir"
+    Un seul test tourne à la fois. Dans GitLab, un second lancement du job attend la fin du premier
+    (`resource_group`). Sur la VM, un verrou refuse aussi un `make vm-charge` lancé pendant le job, et inversement :
+    deux tests simultanés se gêneraient (limites de débit, pod supprimé, compte de test).
 
 !!! warning "Attention"
     Ne pas annuler le job en cours de route. Pendant le test, les limites de débit sont levées ; le script les rétablit à
@@ -207,7 +216,9 @@ Le job `test:performance:scale` se connecte à la VM en SSH et y lance `make cha
 | **Le job reste en attente (« pending » ou « stuck »)** | Le runner de l'ordinateur est arrêté. Le démarrer (voir [Runner GitLab auto-hébergé](../pipeline/runner-auto-heberge.md)). |
 | **`make: *** No rule to make target 'charge'`** | Le dépôt de la VM est trop ancien. Faire `git push`, puis `make vm-deploy`. |
 | **`metrics-server ne repond pas` ou `Application injoignable`** | La pile démarre encore. Attendre que `make vm-status` montre tous les pods `Running`, puis relancer. |
-| **`KO  l'autoscaler n'a pas ajoute de pod`** | La charge est insuffisante pour la machine. Relancer avec `make vm-charge VUS=60` (façon A). |
+| **`KO  l'autoscaler n'a pas ajoute de pod`** | La charge est insuffisante pour la machine. Relancer avec `make vm-charge VUS=60` (façon A), ou avec la variable `VUS` à 60 (façon B). |
+| **`la version testee n'est pas celle du commit de la pipeline`** | La VM n'a pas le dernier code. Si le code, le `Makefile` ou le script ont changé : `git push`, `make vm-deploy`, puis relancer. Un commit de documentation seul ne change pas le résultat. |
+| **`Un test de montee en charge est deja en cours sur ce cluster`** | Un autre test tourne (job ou `make vm-charge`). Attendre sa fin, puis relancer. |
 
 ## Pour aller plus loin
 

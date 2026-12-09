@@ -105,14 +105,15 @@ Kubernetes et prouve, en 2 minutes 30 environ, la montée en charge et la dispon
 | **`make charge`** | Minikube de l'ordinateur | Sur l'ordinateur | Application déployée, tunnel ouvert (`make tunnel`), k6 installé, `make metrics-server` |
 | **`make vm-charge`** | Minikube de la VM | Dans la VM (installé par Ansible) | VM démarrée, application déployée. Aucun tunnel requis |
 
-Les deux commandes lancent le même script, `scripts/scaling-test.sh` :
+Les deux commandes, comme le job manuel `test:performance:scale`, lancent le même script, `scripts/scaling-test.sh` :
 
 | Étape | Ce qui se passe | Attendu |
 |---|---|---|
+| **0. Préparation** | Verrou : un seul test à la fois sur le cluster. Résultats du test précédent effacés. Version testée (commit du dépôt) affichée et écrite dans `version.txt`. | Si un test est déjà en cours, arrêt immédiat. Lancé par la pipeline, un avertissement signale une version testée différente du commit de la pipeline. |
 | **1. Vérifications** | Application joignable, metrics-server et autoscaler présents. | Sinon, arrêt immédiat avec la cause. |
 | **2. Limites de débit levées** | Traefik et l'API passent de 200 requêtes par minute et par adresse à une limite très haute. | Les pods de l'API redémarrent une fois. Le script attend que metrics-server ait mesuré chacun d'eux : sans cela, l'autoscaler met plus d'une minute à réagir pendant la charge. |
 | **3. Jeton** | Un membre de test est créé dans Keycloak, et le script obtient un vrai jeton de membre. | Jeton accepté par l'API. |
-| **4. Charge** | k6, profil « montee » : 40 utilisateurs, jusqu'à 3 minutes : k6 est arrêté 30 secondes après la perte du pod. | L'autoscaler ajoute des pods (plus de 2). |
+| **4. Charge** | k6, profil « montee » : 40 utilisateurs (réglable par `VUS`), jusqu'à 3 minutes : k6 est arrêté 30 secondes après la perte du pod. | L'autoscaler ajoute des pods (plus de 2). |
 | **5. Perte d'un pod** | Un pod de l'API est supprimé dès que l'autoscaler en a ajouté un (attente de 2 minutes au plus : metrics-server peut être lent), puis 10 secondes plus tard. | Il est recréé, et les erreurs restent sous 1 %. |
 | **6. Bilan et retour à la normale** | Pods au plus fort de la charge, p95, taux d'erreurs. Le membre de test est supprimé et les limites de débit sont rétablies, même en cas d'échec. | La commande échoue si un des attendus manque. |
 
@@ -162,7 +163,7 @@ par la ligne de commande d'administration de Keycloak, exécutée dans son pod, 
 - **Artefacts du job** : `summary.json` (mesures de k6), `api.log` et `environment.log`, conservés une semaine.
 - **Statut de la pipeline** : le job échoue, avec le code de sortie 99, si un seuil est dépassé.
 - **Test de montée en charge** : le terminal (ou le log du job manuel) affiche l'évolution des pods et de la charge
-  toutes les 5 secondes, puis le bilan. Le job manuel conserve `scaling-results/` en artefact pendant une semaine. `scaling-results/` contient `summary.json`, `hpa.log` et `k6.log`. Un échec signale la cause : seuils de k6,
+  toutes les 5 secondes, puis le bilan. Le job manuel conserve `scaling-results/` en artefact pendant une semaine. `scaling-results/` contient `summary.json`, `hpa.log`, `k6.log` et `version.txt` (version testée), et rien d'un test précédent. Un échec signale la cause : seuils de k6,
   autoscaler qui ne réagit pas, ou pod non recréé.
 - **En cas d'échec avant ou pendant le test** (service injoignable, identifiants refusés, API qui ne démarre pas) : le log du job affiche la fin de `environment.log` (faux Keycloak et flux NATS), puis celle de `api.log`.
 

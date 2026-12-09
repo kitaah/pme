@@ -644,7 +644,8 @@ test:performance:
 # runner auto-heberge sur le portable (les runners partages de GitLab n'atteignent pas la VM).
 # Variables CI/CD a definir dans le projet (protegees : la pipeline ne tourne que sur la branche principale) :
 #   VM_HOST     adresse de la VM (make vm-ip), type « Variable »
-#   VM_SSH_KEY  cle privee SSH de l'utilisateur deploy (~/.ssh/id_ed25519_deploy), type « File », avec un saut de ligne final
+#   VM_SSH_KEY  cle privee SSH de l'utilisateur deploy (~/.ssh/id_ed25519_deploy), type « File »,
+#               visible et non masquee (GitLab ne masque pas une valeur sur plusieurs lignes)
 test:performance:scale:
   stage: performance
   needs: []
@@ -653,7 +654,11 @@ test:performance:scale:
   interruptible: false # un test de charge coupe a moitie laisserait la VM avec des limites de debit levees
   retry: 0 # jamais relance automatiquement : un echec est une mesure, pas une panne
   timeout: 10 minutes # le plafond par defaut (5 minutes) est trop court : le test dure 2 a 3 minutes, plus l'attente des mesures
+  # Un seul test a la fois : un second lancement attend la fin du premier (le script pose aussi un verrou sur la VM,
+  # qui couvre make vm-charge lance depuis un terminal).
+  resource_group: scaling-test
   variables:
+    VUS: "40" # utilisateurs simultanes : modifiable au lancement (page du job manuel, champ « Variables »)
     GIT_STRATEGY: none # rien a recuperer : tout se passe sur la VM
     VM_USER: deploy
     VM_REPO: petite-maison-poc
@@ -662,12 +667,13 @@ test:performance:scale:
   before_script:
     - apk add --no-cache openssh-client
     - test -n "$VM_HOST" || { echo "VM_HOST est vide (variable absente, ou branche non protegee)"; exit 1; }
+    # Copie de la cle : retrait des retours chariot du copier-coller et saut de ligne final, sans lesquels OpenSSH refuse la cle.
     - mkdir -p ~/.ssh
     - tr -d '\r' < "$VM_SSH_KEY" > ~/.ssh/deploy_key
     - echo >> ~/.ssh/deploy_key
     - chmod 600 ~/.ssh/deploy_key
   script:
-    - ssh -i ~/.ssh/deploy_key $SSH_OPTS "$VM_USER@$VM_HOST" "cd $VM_REPO && make --no-print-directory charge"
+    - ssh -i ~/.ssh/deploy_key $SSH_OPTS "$VM_USER@$VM_HOST" "cd $VM_REPO && EXPECTED_COMMIT=$CI_COMMIT_SHA make --no-print-directory charge VUS=$VUS"
   after_script:
     # Rapports de k6 recuperes de la VM, meme si le test a echoue.
     - mkdir -p scaling-results

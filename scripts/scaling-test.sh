@@ -19,6 +19,15 @@
 # Keycloak (kcadm.sh), executee dans le pod de Keycloak, avec le compte administrateur du Secret pme-secrets.
 # Un jeton deja obtenu peut etre fourni dans ACCESS_TOKEN : le compte de test n'est alors pas cree.
 #
+# Lance a la main (make charge, make vm-charge) ou par le job manuel test:performance:scale de la pipeline, qui se
+# connecte a la VM et y lance make charge. Dans les deux cas :
+#   - un seul test a la fois par cluster (verrou flock) : deux tests simultanes se generaient (limites de debit, pod
+#     supprime, compte de test) ;
+#   - les resultats du test precedent sont effaces au demarrage : un test interrompu ne laisse jamais croire a un
+#     resultat qui n'est pas le sien ;
+#   - la version testee (commit du depot) est affichee et ecrite dans version.txt. EXPECTED_COMMIT, fourni par la
+#     pipeline, declenche un avertissement si la version testee n'est pas celle du commit de la pipeline.
+#
 # Les limites de debit (Traefik et API : 200 requetes par minute et par adresse) bloqueraient une charge envoyee depuis
 # une seule machine. Elles sont levees pendant le test, comme dans le job test:performance de la pipeline, puis retablies a la fin,
 # meme en cas d'echec. Le retour a la limite normale redemarre les pods de l'API, sans attendre.
@@ -30,6 +39,25 @@ VUS="${VUS:-40}"
 KILL_AFTER="${KILL_AFTER:-120}" # delai maximal (s) avant la perte d'un pod : on la declenche des que l'autoscaler a ajoute un pod
 OUT="${OUT:-$ROOT/scaling-results}"
 mkdir -p "$OUT"
+
+# Un seul test a la fois sur ce cluster. Le verrou est libere automatiquement a la fin du script, meme s'il est tue.
+if command -v flock >/dev/null; then
+  exec 9>"${TMPDIR:-/tmp}/pme-charge-$NS.lock"
+  flock -n 9 || { echo "Un test de montee en charge est deja en cours sur ce cluster : attendre sa fin, puis relancer." >&2; exit 1; }
+fi
+# Resultats du test precedent effaces : le dossier ne contient que ceux de ce test.
+rm -f "$OUT/summary.json" "$OUT/hpa.log" "$OUT/k6.log" "$OUT/version.txt"
+
+# Version testee : commit du depot qui lance le test (celui de la VM pour make vm-charge et le job de la pipeline).
+version=$(git -C "$ROOT" log -1 --format='%h %s' 2>/dev/null || echo "inconnue (pas de depot Git)")
+echo "Version testee : $version" | tee "$OUT/version.txt"
+if [ -n "${EXPECTED_COMMIT:-}" ]; then
+  tested=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo "")
+  if [ "$tested" != "$EXPECTED_COMMIT" ]; then
+    echo "  ATTENTION : la version testee n'est pas celle du commit de la pipeline ($EXPECTED_COMMIT)." | tee -a "$OUT/version.txt"
+    echo "  Si le code, le Makefile ou ce script ont change : git push, puis make vm-deploy, puis relancer." | tee -a "$OUT/version.txt"
+  fi
+fi
 
 KEYCLOAK_URL="${KEYCLOAK_URL:-https://keycloak.localhost}"
 TEST_USER="charge-k6"
