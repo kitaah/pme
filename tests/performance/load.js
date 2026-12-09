@@ -3,7 +3,7 @@
 // Trois profils, meme scenario et memes seuils :
 //   - complet (defaut) : 20 utilisateurs virtuels, 1 min 45.
 //   - ci (PROFILE=ci) : 10 utilisateurs virtuels, 1 min, sur l'API demarree dans le pipeline (scripts/perf-ci.sh).
-//   - montee (PROFILE=montee) : test de montee en charge sur le cluster (make charge, make vm-charge), 1 min 25. Charge
+//   - montee (PROFILE=montee) : test de montee en charge sur le cluster (make charge, make vm-charge), 3 min au plus (DURATION), arrete plus tot par le script. Charge
 //     forte d'emblee (VUS utilisateurs, 40 par defaut, pause courte) pour que l'autoscaler ajoute des pods en moins
 //     d'une minute ; la duree tient dans la validite d'un jeton Keycloak (5 minutes).
 //
@@ -24,7 +24,7 @@ const PROFILES = {
   ],
   montee: [
     { duration: '10s', target: Number(__ENV.VUS || 40) },
-    { duration: '1m10s', target: Number(__ENV.VUS || 40) },
+    { duration: __ENV.DURATION || '1m10s', target: Number(__ENV.VUS || 40) },
     { duration: '5s', target: 0 },
   ],
 };

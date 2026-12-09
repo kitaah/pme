@@ -140,7 +140,7 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 | **`make ca-configmap`** | Copie l'autorité locale dans la ConfigMap `pme-ca` du namespace applicatif, pour que les clients vérifient le certificat de PostgreSQL. Lancé par `deploy`. |
 | **`make metrics-server`** | Active l'addon metrics-server et attend qu'il soit disponible. Indispensable à l'autoscaling. |
 | **`make hpa`** | Suit en continu l'autoscaling : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter. |
-| **`make charge`** | Test de montée en charge et de disponibilité sur le Minikube de l'ordinateur, en 2 minutes 30 environ : charge k6, pods ajoutés par l'autoscaler, perte d'un pod. Tunnel ouvert (`make tunnel`) et k6 installé. Rien à saisir. Résultats dans `scaling-results/`. |
+| **`make charge`** | Test de montée en charge et de disponibilité sur le Minikube de l'ordinateur, en 2 à 4 minutes : charge k6, pods ajoutés par l'autoscaler, perte d'un pod. Tunnel ouvert (`make tunnel`) et k6 installé. Rien à saisir. Résultats dans `scaling-results/`. |
 | **`make tunnel`** | Redirige les ports 80 et 443 vers l'ingress (`sudo` demandé) et reste au premier plan. Utile pour un cluster créé sans publication des ports. Ne pas lancer avec `port-forward`. |
 | **`make hosts`** | Affiche la ligne à ajouter à `/etc/hosts` pour les noms en `.localhost` (application, Keycloak, Adminer, Grafana, Prometheus, Alloy et `garage.localhost` pour les photos), sans rien écrire. |
 
@@ -160,6 +160,7 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 |---|---|
 | **`make kubeseal`** | Installe l'outil `kubeseal` à la bonne version s'il est absent (Linux, `sudo` demandé). Requis par `seal`. |
 | **`make sealed-secrets`** | Installe le contrôleur Sealed Secrets dans `kube-system`, une fois par cluster, à la même version que `kubeseal`. |
+| **`make sealed-wait`** | Attend que le contrôleur Sealed Secrets réponde avant de chiffrer (jusqu'à 3 minutes). Lancé par `make seal`. |
 | **`make sealed-prereqs`** | Contrôle préalable de `seal` : `kubeseal` à la bonne version, les dix-huit variables de `.env` renseignées (aucun `CHANGE_ME` : administration de la base, NATS, Keycloak, Grafana, les quatre mots de passe des comptes PostgreSQL de service et les quatre secrets de Garage), contrôleur installé (il l'installe sinon). |
 | **`make seal`** | Génère les secrets de Garage s'ils manquent (`garage-secrets`), puis chiffre `.env` dans `k8s/01-pme-secrets-sealed.yaml` (`seal-now`), à versionner dans Git. Les deux étapes sont des appels séparés : `make` ne lit `.env` qu'une fois, au démarrage. À relancer après un changement de secret ou sur un nouveau cluster. |
 

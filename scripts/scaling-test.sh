@@ -27,7 +27,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 NS="${NS:-pme}"
 APP_URL="${APP_URL:-https://pme.localhost}"
 VUS="${VUS:-40}"
-KILL_AFTER="${KILL_AFTER:-90}" # delai maximal (s) avant la perte d'un pod : on la declenche des que l'autoscaler a ajoute un pod
+KILL_AFTER="${KILL_AFTER:-120}" # delai maximal (s) avant la perte d'un pod : on la declenche des que l'autoscaler a ajoute un pod
 OUT="${OUT:-$ROOT/scaling-results}"
 mkdir -p "$OUT"
 
@@ -120,15 +120,19 @@ echo "== 2. Limites de debit levees pour la duree du test"
 kubectl -n "$NS" patch middleware rate-limit --type merge -p '{"spec":{"rateLimit":{"average":1000000}}}' >/dev/null
 kubectl -n "$NS" set env deploy/pme-api THROTTLE_LIMIT=1000000 >/dev/null
 kubectl -n "$NS" rollout status deploy/pme-api --timeout=120s
-# Les pods redemarres n'ont pas encore de mesure : sans elle, l'autoscaler ne peut pas reagir (une minute perdue
-# pendant la charge). On attend donc que metrics-server publie la charge des nouveaux pods.
-echo "  Attente des premieres mesures de charge des nouveaux pods (jusqu'a 90 s)"
-for _ in $(seq 1 45); do
-  usage=$(kubectl -n "$NS" get hpa pme-api -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}' 2>/dev/null || true)
-  [ -n "$usage" ] && break
+# Les pods redemarres n'ont pas encore de mesure : sans elle, l'autoscaler ne peut pas reagir (plus d'une minute perdue
+# pendant la charge). On attend donc que metrics-server ait mesure CHAQUE pod actuel de l'API. Le champ de l'autoscaler
+# ne suffit pas : il garde l'ancienne valeur (celle des pods d'avant le redemarrage) jusqu'a son prochain calcul.
+echo "  Attente des premieres mesures de charge des nouveaux pods (jusqu'a 3 minutes)"
+ready=""
+for _ in $(seq 1 90); do
+  pods=$(kubectl -n "$NS" get pods -l app=pme-api --field-selector=status.phase=Running --no-headers 2>/dev/null | wc -l)
+  measured=$(kubectl -n "$NS" top pods -l app=pme-api --no-headers 2>/dev/null | wc -l)
+  [ "$pods" -ge "$min" ] && [ "$measured" -ge "$pods" ] && { ready=oui; break; }
   sleep 2
 done
-[ -n "$usage" ] && echo "  OK  mesures disponibles (processeur a $usage %)" || echo "  ATTENTION : toujours pas de mesure, l'autoscaler reagira plus tard"
+[ -n "$ready" ] && echo "  OK  chaque pod de l'API est mesure par metrics-server" || echo "  ATTENTION : mesures incompletes, l'autoscaler reagira plus tard"
+sleep 20 # l'autoscaler recalcule toutes les 15 s : on lui laisse le temps de lire ces mesures
 
 if [ -z "$ACCESS_TOKEN" ]; then
   echo "== 3. Jeton d'un membre de test, obtenu aupres de Keycloak"
@@ -154,7 +158,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' --cacert "$OUT/ca.crt" -H "Authori
 [ "$code" = 200 ] || { echo "Le jeton est refuse par l'API (HTTP $code)" >&2; exit 1; }
 echo "  OK  jeton de membre accepte par l'API (valable 5 minutes, le test en dure moins de 2)"
 
-echo "== 4. Charge : $VUS utilisateurs pendant environ 2 minutes, perte d'un pod une fois l'autoscaler intervenu"
+echo "== 4. Charge : $VUS utilisateurs pendant 1 a 3 minutes, perte d'un pod une fois l'autoscaler intervenu"
 : >"$OUT/hpa.log"
 (
   start=$(date +%s)
@@ -167,7 +171,7 @@ echo "== 4. Charge : $VUS utilisateurs pendant environ 2 minutes, perte d'un pod
 ) &
 MONITOR=$!
 start0=$(date +%s)
-ACCESS_TOKEN="$ACCESS_TOKEN" k6 run --quiet -e APP_URL="$APP_URL" -e PROFILE=montee -e VUS="$VUS" -e DURATION=1m50s \
+ACCESS_TOKEN="$ACCESS_TOKEN" k6 run --quiet -e APP_URL="$APP_URL" -e PROFILE=montee -e VUS="$VUS" -e DURATION=3m \
   --summary-export="$OUT/summary.json" "$ROOT/tests/performance/load.js" >"$OUT/k6.log" 2>&1 &
 K6=$!
 # La perte d'un pod n'a de sens qu'une fois l'autoscaler intervenu : on attend l'ajout d'un pod (au plus $KILL_AFTER s,
@@ -182,8 +186,13 @@ pod=$(kubectl -n "$NS" get pods -l app=pme-api -o name | head -n 1)
 echo "  Suppression de $pod en pleine charge"
 kubectl -n "$NS" delete "$pod" --wait=false >/dev/null
 echo "$(( $(date +%s) - start0 ))s : $pod supprime" >>"$OUT/hpa.log"
+# k6 est configure pour 3 minutes, mais on l'arrete 30 s apres la perte du pod : le temps de verifier que le service
+# continue, sans rallonger le test. L'arret propre (SIGINT) produit quand meme le bilan et evalue les seuils.
+sleep 30
+kill -INT "$K6" 2>/dev/null || true
 k6_status=0
 wait "$K6" || k6_status=$?
+[ "$k6_status" -eq 105 ] && k6_status=0 # 105 : arret demande volontairement
 K6=""
 kill "$MONITOR" 2>/dev/null || true
 MONITOR=""

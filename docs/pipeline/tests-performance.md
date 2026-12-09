@@ -60,7 +60,7 @@ l'image ni l'envoi vers [Garage](../outils/garage.md), qui seront plus coûteux.
 |---|---|---|---|
 | **ci** | 10 | 1 minute | Dans la pipeline, sur l'API démarrée dans le job. |
 | **complet** | 20 | 1 minute 45 | Profil par défaut de k6, non utilisé par la pipeline. |
-| **montee** | 40 (réglable par `VUS`) | 1 minute 25 | Test de montée en charge sur le cluster : `make charge` (Minikube de l'ordinateur) ou `make vm-charge` (VM). |
+| **montee** | 40 (réglable par `VUS`) | 1 à 3 minutes (arrêt 30 s après la perte d'un pod) | Test de montée en charge sur le cluster : `make charge` (Minikube de l'ordinateur) ou `make vm-charge` (VM). |
 
 Les trois profils utilisent le même scénario et les mêmes seuils, sauf le p95 du profil « montee », fixé à 1 seconde :
 la charge y dépasse volontairement la capacité des pods de départ jusqu'à ce que l'autoscaler en ajoute, et la latence de
@@ -110,10 +110,10 @@ Les deux commandes lancent le même script, `scripts/scaling-test.sh` :
 | Étape | Ce qui se passe | Attendu |
 |---|---|---|
 | **1. Vérifications** | Application joignable, metrics-server et autoscaler présents. | Sinon, arrêt immédiat avec la cause. |
-| **2. Limites de débit levées** | Traefik et l'API passent de 200 requêtes par minute et par adresse à une limite très haute. | Les pods de l'API redémarrent une fois. Le script attend leurs premières mesures de charge : sans elles, l'autoscaler ne pourrait pas réagir. |
+| **2. Limites de débit levées** | Traefik et l'API passent de 200 requêtes par minute et par adresse à une limite très haute. | Les pods de l'API redémarrent une fois. Le script attend que metrics-server ait mesuré chacun d'eux : sans cela, l'autoscaler met plus d'une minute à réagir pendant la charge. |
 | **3. Jeton** | Un membre de test est créé dans Keycloak, et le script obtient un vrai jeton de membre. | Jeton accepté par l'API. |
-| **4. Charge** | k6, profil « montee » : 40 utilisateurs pendant 1 minute 25. | L'autoscaler ajoute des pods (plus de 2). |
-| **5. Perte d'un pod** | Un pod de l'API est supprimé 50 secondes après le début de la charge. | Il est recréé, et les erreurs restent sous 1 %. |
+| **4. Charge** | k6, profil « montee » : 40 utilisateurs, jusqu'à 3 minutes : k6 est arrêté 30 secondes après la perte du pod. | L'autoscaler ajoute des pods (plus de 2). |
+| **5. Perte d'un pod** | Un pod de l'API est supprimé dès que l'autoscaler en a ajouté un (attente de 2 minutes au plus : metrics-server peut être lent), puis 10 secondes plus tard. | Il est recréé, et les erreurs restent sous 1 %. |
 | **6. Bilan et retour à la normale** | Pods au plus fort de la charge, p95, taux d'erreurs. Le membre de test est supprimé et les limites de débit sont rétablies, même en cas d'échec. | La commande échoue si un des attendus manque. |
 
 **Pourquoi hors pipeline.**
