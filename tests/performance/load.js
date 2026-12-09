@@ -50,19 +50,19 @@ export const options = {
   },
 };
 
-export function setup() {
-  return { token: login() };
-}
+// Jeton lu dans l'environnement, une fois par utilisateur virtuel. Pas de fonction setup() : k6 ecrirait sa valeur de
+// retour (setup_data) dans summary.json, publie en artefact, et le jeton s'y retrouverait en clair.
+const TOKEN = login();
 
-export default function (data) {
-  const created = createListing(data.token);
+export default function () {
+  const created = createListing(TOKEN);
   check(created, {
     'depot : 201': (r) => r.status === 201,
     'depot : statut en attente de moderation': (r) => r.status === 201 && r.json('status') === 'PENDING_MODERATION',
   });
   sleep(THINK_TIME);
 
-  const mine = myListings(data.token);
+  const mine = myListings(TOKEN);
   check(mine, { 'mes annonces : 200': (r) => r.status === 200 });
   sleep(THINK_TIME);
 }
