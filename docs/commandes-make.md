@@ -6,7 +6,7 @@
 |---|---|
 | **Rôle** | Point d'entrée unique de toutes les opérations du projet : cluster, secrets, déploiement, observation, développement, qualité, tests et documentation |
 | **Fichier** | `Makefile`, à la racine du dépôt |
-docs: | **Nombre de commandes** | 98 cibles, regroupées en treize thèmes ci-dessous (plus `seal-now`, étape interne de `make seal`) |
+| **Nombre de commandes** | 98 cibles, regroupées en treize thèmes ci-dessous (plus `seal-now`, étape interne de `make seal`) |
 | **Aide intégrée** | `make help`, qui n'en liste qu'une partie : cette page est la liste complète |
 | **Configuration** | Variables en tête du `Makefile` (voir la dernière section) et fichier `.env` pour les mots de passe |
 
@@ -140,6 +140,7 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 | **`make ca-configmap`** | Copie l'autorité locale dans la ConfigMap `pme-ca` du namespace applicatif, pour que les clients vérifient le certificat de PostgreSQL. Lancé par `deploy`. |
 | **`make metrics-server`** | Active l'addon metrics-server et attend qu'il soit disponible. Indispensable à l'autoscaling. |
 | **`make hpa`** | Suit en continu l'autoscaling : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter. |
+| **`make charge`** | Test de montée en charge et de disponibilité sur le Minikube de l'ordinateur, en 2 minutes 30 environ : charge k6, pods ajoutés par l'autoscaler, perte d'un pod. Tunnel ouvert (`make tunnel`) et k6 installé. Rien à saisir. Résultats dans `scaling-results/`. |
 | **`make tunnel`** | Redirige les ports 80 et 443 vers l'ingress (`sudo` demandé) et reste au premier plan. Utile pour un cluster créé sans publication des ports. Ne pas lancer avec `port-forward`. |
 | **`make hosts`** | Affiche la ligne à ajouter à `/etc/hosts` pour les noms en `.localhost` (application, Keycloak, Adminer, Grafana, Prometheus, Alloy et `garage.localhost` pour les photos), sans rien écrire. |
 
@@ -261,6 +262,7 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 | **`make vm-tunnel`** | Ouvre le tunnel SSH qui amène les ports 80 et 443 de l'ordinateur sur la VM. Laisser le terminal ouvert, `sudo` demandé. Le cluster local doit être arrêté. |
 | **`make vm-tunnel-stop`** | Ferme le tunnel SSH depuis un autre terminal, si le terminal du tunnel est perdu (`Ctrl+C` dans ce terminal fait la même chose ; `make vm-stop` l'appelle aussi). `sudo` demandé. |
 | **`make vm-hpa`** | Suit l'autoscaling sur la VM : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter. |
+| **`make vm-charge`** | Le même test sur le cluster de la VM, lancé depuis l'ordinateur : k6 tourne dans la VM, aucun tunnel requis. Rien à saisir. |
 | **`make vm-k9s`** | Ouvre [k9s](outils/k9s.md) sur la VM, sur le namespace de l'application (`make k9s` lancé sur la VM). `q` pour quitter, `:ns` pour changer de namespace. Installé par Ansible. |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM, à lancer en cas de `502 Bad Gateway` partout. |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM, à lancer en cas de `CertificateExpired`. |
@@ -350,7 +352,7 @@ valeurs ci-dessous sont prévues pour cela.
 | **`Makefile`** | Définit toutes les commandes, leurs variables et leurs commentaires. |
 | **`.env`** | Mots de passe lus par `make seal`, `make api` et `make moderation`. Créé par `make env`, jamais versionné. |
 | **`env.example`** | Modèle de `.env`, avec des valeurs de démonstration. |
-| **`scripts/`** | Scripts appelés par les commandes, par exemple `perf-ci.sh` pour `make test-perf`. |
+| **`scripts/`** | Scripts appelés par les commandes, par exemple `perf-ci.sh` pour `make test-perf` et `scaling-test.sh` pour `make charge`. |
 | **`k8s/`** | Manifestes appliqués par `make deploy`. |
 
 ## Pour aller plus loin

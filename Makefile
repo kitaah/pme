@@ -4,7 +4,7 @@
 
 .PHONY: help install test test-integration test-photos test-perf image-test \
         lint format format-check lint-yaml lint-docker lint-k8s secrets-scan audit coverage sonar quality \
-        minikube-up minikube-down resume helm ingress ingress-restart mesh-renew inotify istio istio-scan mesh-check authz-check netpol-check jwt-check smoke seed-listings seed-listings-clean cert-manager ca-cert ca-configmap metrics-server hpa tunnel hosts \
+        minikube-up minikube-down resume helm ingress ingress-restart mesh-renew inotify istio istio-scan mesh-check authz-check netpol-check jwt-check smoke seed-listings seed-listings-clean cert-manager ca-cert ca-configmap metrics-server hpa charge tunnel hosts \
         env kubeseal sealed-secrets sealed-prereqs seal image image-api image-moderation image-frontend deploy redeploy restart undeploy reset \
         garage-secrets db-secrets seal-now garage-init \
         pods k9s logs logs-api logs-moderation logs-keycloak \
@@ -14,7 +14,7 @@
         app keycloak nats adminer prometheus grafana alloy \
         docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
         runner-dns runner-dns-on runner-dns-off \
-        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-hpa vm-k9s vm-ingress-restart vm-mesh-renew
+        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-hpa vm-charge vm-k9s vm-ingress-restart vm-mesh-renew
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
 # fixe dans k8s/kustomization.yaml (voir la documentation, page Architecture).
@@ -95,6 +95,7 @@ help:
 	@echo "    make cert-manager             - Installe cert-manager et l'autorite locale (certificats TLS)"
 	@echo "    make metrics-server           - Active metrics-server (addon Minikube), requis par l'autoscaling"
 	@echo "    make hpa                      - Suit l'autoscaling : charge, cible et nombre de pods"
+	@echo "    make charge                   - Test de montee en charge et de disponibilite sur Minikube (k6, HPA, perte d'un pod, 2 min 30), rien a saisir"
 	@echo "    make ca-cert                  - Ecrit l'autorite locale dans $(CA_FILE), a importer dans le navigateur"
 	@echo "    make inotify                  - Releve la limite inotify de l'ordinateur (sudo) : requis par Istio, sans effet si deja suffisante"
 	@echo "    make istio                    - Installe Istio (mode ambient) : chiffre en mTLS les echanges entre pods"
@@ -397,6 +398,17 @@ metrics-server:
 # Etat de l'autoscaling : charge actuelle / cible, et nombre de pods. Ctrl+C pour quitter.
 hpa:
 	kubectl -n $(NS) get hpa -w
+
+# Montee en charge et disponibilite (2 min 30 environ), sur le cluster du kubectl courant : Minikube de l'ordinateur
+# (tunnel ouvert : make tunnel), ou celui de la VM (lance par make vm-charge). k6 charge l'API, l'autoscaler doit ajouter
+# des pods, un pod est supprime en pleine charge. Echoue si l'autoscaler ne reagit pas, si le pod n'est pas recree ou si
+# les seuils de k6 sont depasses. Rien a saisir : un membre de test est cree le temps du test pour obtenir un jeton
+# (voir scripts/scaling-test.sh). Prerequis : k6, metrics-server (make metrics-server). Resultats : scaling-results/.
+# Utilisateurs simultanes du test de montee en charge : a augmenter si l'autoscaler n'ajoute pas de pod (VUS=60).
+VUS ?= 40
+charge:
+	@command -v k6 >/dev/null || { echo "k6 est introuvable : voir https://grafana.com/docs/k6/latest/set-up/install-k6/" >&2; exit 1; }
+	@NS=$(NS) VUS=$(VUS) sh scripts/scaling-test.sh
 
 # cert-manager (certificats TLS) : installe une fois par cluster, puis cree l'autorite locale (k8s/cert-manager/issuers.yaml).
 # Le webhook de cert-manager demarre apres ses pods : la creation des emetteurs est reessayee jusqu'a ce qu'il reponde.
@@ -986,6 +998,7 @@ vm-help:
 	@echo "  make vm-tunnel                - Ouvre le tunnel SSH vers la VM : ports 80 et 443 de l'ordinateur (laisser ouvert, mot de passe demande)"
 	@echo "  make vm-tunnel-stop           - Ferme le tunnel depuis un autre terminal (si le terminal du tunnel est perdu)"
 	@echo "  make vm-hpa                   - Suit l'autoscaling sur la VM : charge, cible et nombre de pods (Ctrl+C pour quitter)"
+	@echo "  make vm-charge                - Test de montee en charge sur la VM (2 min 30), rien a saisir"
 	@echo "  make vm-k9s                   - Ouvre k9s sur la VM : interface en terminal pour suivre les pods, logs et evenements (q pour quitter)"
 	@echo "  make vm-ingress-restart       - Redemarre Traefik sur la VM : a lancer en cas de 502 Bad Gateway partout"
 	@echo "  make vm-mesh-renew            - Renouvelle les certificats du maillage Istio sur la VM : a lancer en cas de CertificateExpired"
@@ -1079,6 +1092,11 @@ vm-tunnel-stop:
 vm-hpa:
 	$(VM_ADRESSE_REQUISE)
 	@ssh -t -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make hpa'
+
+# Equivalent de `make charge`, lance sur la VM depuis l'ordinateur (pas de tunnel requis : k6 tourne dans la VM).
+vm-charge:
+	$(VM_ADRESSE_REQUISE)
+	@ssh -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make --no-print-directory charge VUS=$(VUS)'
 
 # Equivalent de `make k9s`, lance sur la VM, ou Ansible installe k9s (role base).
 vm-k9s:

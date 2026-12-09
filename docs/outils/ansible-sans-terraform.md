@@ -79,7 +79,7 @@ vm -> cluster: "make deploy"
 
 ## Rôle dans le projet
 
-- Il crée sur la VM tout ce que le projet exige : Docker avec buildx, kubectl, Minikube, k9s, Helm, le pare-feu qui ne laisse
+- Il crée sur la VM tout ce que le projet exige : Docker avec buildx, kubectl, Minikube, k9s, k6, Helm, le pare-feu qui ne laisse
   entrer que SSH.
 - Il récupère le code depuis GitLab avec un jeton de déploiement en lecture seule, écrit le `.env` depuis le Vault, puis
   enchaîne les mêmes cibles `make` que sur l'ordinateur : `minikube-up`, `kubeseal`, `seal`, `image`, `deploy`.

@@ -147,6 +147,7 @@ Les composants à un seul exemplaire se justifient aussi :
 |---|---|
 | **`make metrics-server`** | Active l'addon et attend qu'il soit prêt. |
 | **`make hpa`** | Affiche la charge mesurée, le seuil visé et le nombre d'exemplaires. |
+| **`make charge`**<br>**`make vm-charge`** | Mettent l'autoscaler à l'épreuve, sur l'ordinateur ou sur la VM : charge k6, puis vérification que des exemplaires ont été ajoutés. |
 | **`make pods`** | Affiche tous les pods et leur état. |
 | **`kubectl -n pme top pods`** | Affiche la consommation de processeur et de mémoire de chaque pod. |
 

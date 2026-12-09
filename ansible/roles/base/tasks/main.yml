@@ -61,6 +61,17 @@
     deb: "https://github.com/derailed/k9s/releases/download/v{{ k9s_version }}/k9s_linux_amd64.deb"
   when: not k9s_bin.stat.exists
 
+- name: Tester la présence de k6
+  ansible.builtin.stat:
+    path: /usr/bin/k6
+  register: k6_bin
+
+# Test de montée en charge lancé dans la VM (make vm-charge) : k6 vise l'application déployée.
+- name: Installer k6 (paquet .deb officiel)
+  ansible.builtin.apt:
+    deb: "https://github.com/grafana/k6/releases/download/v{{ k6_version }}/k6-v{{ k6_version }}-linux-amd64.deb"
+  when: not k6_bin.stat.exists
+
 - name: Ajouter l'utilisateur de déploiement au groupe docker
   ansible.builtin.user:
     name: "{{ deploy_user }}"

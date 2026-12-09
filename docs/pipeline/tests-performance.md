@@ -5,7 +5,7 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Vérifie que l'API reste rapide et fiable quand plusieurs utilisateurs s'en servent en même temps |
-| **Job** | `test:performance` |
+| **Job** | `test:performance` ; le test de montée en charge, hors pipeline, se lance avec `make charge` ou `make vm-charge` |
 | **Outil** | k6 1.4.0 |
 | **Déclencheur** | Chaque pipeline, sur la branche principale |
 | **Seuil principal** | 95 % des dépôts d'annonce répondent en moins de 500 ms |
@@ -60,8 +60,13 @@ l'image ni l'envoi vers [Garage](../outils/garage.md), qui seront plus coûteux.
 |---|---|---|---|
 | **ci** | 10 | 1 minute | Dans la pipeline, sur l'API démarrée dans le job. |
 | **complet** | 20 | 1 minute 45 | Profil par défaut de k6, non utilisé par la pipeline. |
+| **montee** | 40 (réglable par `VUS`) | 1 minute 25 | Test de montée en charge sur le cluster : `make charge` (Minikube de l'ordinateur) ou `make vm-charge` (VM). |
 
-Les deux profils utilisent le même scénario et les mêmes seuils.
+Les trois profils utilisent le même scénario et les mêmes seuils, sauf le p95 du profil « montee », fixé à 1 seconde :
+la charge y dépasse volontairement la capacité des pods de départ jusqu'à ce que l'autoscaler en ajoute, et la latence de
+cette phase de saturation est attendue. La disponibilité y est jugée par les erreurs, qui doivent rester sous 1 %, perte
+d'un pod comprise. Le profil « montee » raccourcit la pause entre deux
+requêtes (0,2 seconde au lieu d'une) pour solliciter le processeur des pods dès les premières secondes.
 
 ## Comment la pipeline s'y prend
 
@@ -89,15 +94,71 @@ Le job démarre l'API réelle avec les vrais services dont elle dépend, sans Do
     k6 envoie toutes ses demandes depuis une seule adresse IP. La limite de débit de l'API est donc relevée pour la
     durée du test.
 
+## Test de montée en charge : `make charge` et `make vm-charge`
+
+Le job `test:performance` mesure la rapidité de l'API, mais sur un seul processus, sans Kubernetes : il ne montre ni
+l'ajout de pods ni la perte d'un pod. Le test de montée en charge le complète. Il vise l'application déployée sur
+Kubernetes et prouve, en 2 minutes 30 environ, la montée en charge et la disponibilité.
+
+| Commande | Cluster visé | Où tourne k6 | Prérequis |
+|---|---|---|---|
+| **`make charge`** | Minikube de l'ordinateur | Sur l'ordinateur | Application déployée, tunnel ouvert (`make tunnel`), k6 installé, `make metrics-server` |
+| **`make vm-charge`** | Minikube de la VM | Dans la VM (installé par Ansible) | VM démarrée, application déployée. Aucun tunnel requis |
+
+Les deux commandes lancent le même script, `scripts/scaling-test.sh` :
+
+| Étape | Ce qui se passe | Attendu |
+|---|---|---|
+| **1. Vérifications** | Application joignable, metrics-server et autoscaler présents. | Sinon, arrêt immédiat avec la cause. |
+| **2. Limites de débit levées** | Traefik et l'API passent de 200 requêtes par minute et par adresse à une limite très haute. | Les pods de l'API redémarrent une fois. Le script attend leurs premières mesures de charge : sans elles, l'autoscaler ne pourrait pas réagir. |
+| **3. Jeton** | Un membre de test est créé dans Keycloak, et le script obtient un vrai jeton de membre. | Jeton accepté par l'API. |
+| **4. Charge** | k6, profil « montee » : 40 utilisateurs pendant 1 minute 25. | L'autoscaler ajoute des pods (plus de 2). |
+| **5. Perte d'un pod** | Un pod de l'API est supprimé 50 secondes après le début de la charge. | Il est recréé, et les erreurs restent sous 1 %. |
+| **6. Bilan et retour à la normale** | Pods au plus fort de la charge, p95, taux d'erreurs. Le membre de test est supprimé et les limites de débit sont rétablies, même en cas d'échec. | La commande échoue si un des attendus manque. |
+
+**Pourquoi hors pipeline.**
+En entreprise, ce test vise la recette, un cluster proche de la production, et se lance avant un pic de
+fréquentation : il est trop long et trop dépendant de la machine pour tourner à chaque commit. Les runners de la
+pipeline n'ont d'ailleurs pas de cluster Kubernetes. Ici, le Minikube de la VM joue le rôle de la recette.
+
+**Le jeton, sans rien saisir.**
+L'API et Traefik n'acceptent que les jetons du client `pme-web`, l'interface, qui n'autorise que la connexion par le
+navigateur. Pour la durée du test, le script crée dans Keycloak un membre de test, `charge-k6`, avec un mot de passe
+aléatoire jamais affiché, et autorise la connexion directe sur `pme-web`. Il obtient ainsi un vrai jeton de membre, que
+l'API vérifie comme les autres. À la fin, même en cas d'échec, il supprime le compte et retire l'autorisation. Il passe
+par la ligne de commande d'administration de Keycloak, exécutée dans son pod, avec le compte administrateur du Secret
+`pme-secrets`.
+
+!!! warning "Attention"
+    La connexion directe (envoi du mot de passe à Keycloak sans passer par sa page) est déconseillée en production.
+    Elle n'est ouverte que pendant le test, sur l'environnement de démonstration. En recette, un client réservé aux
+    tests de charge, avec ses propres droits, la remplacerait.
+
+!!! note "À savoir"
+    Les annonces déposées par k6 restent en base, en attente de modération, au nom du membre de test supprimé.
+
+!!! note "À savoir"
+    Les limites de débit protègent le site contre un client trop insistant. k6 envoie tout depuis une seule adresse :
+    sans les lever, il serait bloqué au bout de quelques secondes, comme dans le job `test:performance`.
+
+!!! tip "Astuce"
+    Pendant le test, `make vm-hpa` (ou `make hpa`) et `make vm-k9s` (ou `make k9s`), dans d'autres terminaux, montrent
+    en direct les pods ajoutés puis le pod recréé. Si l'autoscaler n'ajoute pas de pod, relancer avec plus
+    d'utilisateurs : `make vm-charge VUS=60` ou `make charge VUS=60`.
+
 ## Quand il se lance
 
-- Sur la branche principale, à chaque pipeline.
+- `test:performance` : sur la branche principale, à chaque pipeline.
+- Test de montée en charge : à la demande, avec `make charge` ou `make vm-charge`, hors pipeline.
 
 ## Où voir le résultat
 
 - **Log du job** : le résumé de k6, avec chaque seuil marqué réussi ou échoué.
 - **Artefacts du job** : `summary.json` (mesures de k6), `api.log` et `environment.log`, conservés une semaine.
 - **Statut de la pipeline** : le job échoue, avec le code de sortie 99, si un seuil est dépassé.
+- **Test de montée en charge** : le terminal affiche l'évolution des pods et de la charge toutes les 5 secondes, puis
+  le bilan. `scaling-results/` contient `summary.json`, `hpa.log` et `k6.log`. Un échec signale la cause : seuils de k6,
+  autoscaler qui ne réagit pas, ou pod non recréé.
 - **En cas d'échec avant ou pendant le test** (service injoignable, identifiants refusés, API qui ne démarre pas) : le log du job affiche la fin de `environment.log` (faux Keycloak et flux NATS), puis celle de `api.log`.
 
 !!! warning "Attention"
@@ -111,6 +172,7 @@ Le job démarre l'API réelle avec les vrais services dont elle dépend, sans Do
 | **`tests/performance/common.js`** | Fonctions partagées : connexion, dépôt et lecture des annonces. |
 | **`tests/performance/support/`**<br>**`ci-environment.cjs`** | Faux fournisseur d'identité et création du flux NATS. |
 | **`scripts/perf-ci.sh`** | Orchestre le test dans la pipeline : API, jeton, k6. |
+| **`scripts/scaling-test.sh`** | Test de montée en charge sur le cluster : limites de débit, charge, perte d'un pod, bilan. |
 | **`.gitlab-ci.yml`** | Définit le job `test:performance` et ses services. |
 
 ## Commandes essentielles
@@ -120,8 +182,11 @@ Le job démarre l'API réelle avec les vrais services dont elle dépend, sans Do
 | Commande | Description |
 |---|---|
 | **`make test-perf`** | Rejoue le job `test:performance` : PostgreSQL et NATS jetables, API réelle, profil « ci ». |
+| **`make charge`** | Test de montée en charge sur le Minikube de l'ordinateur (tunnel ouvert, k6 installé). Le jeton est demandé sans être affiché. |
+| **`make vm-charge`** | Le même test sur la VM, lancé depuis l'ordinateur. |
 
 Les résultats sont écrits dans `perf-results/` (`summary.json`, `api.log`). Les conteneurs sont supprimés à la fin, même si un seuil est dépassé.
+Ceux du test de montée en charge sont dans `scaling-results/`, sur l'ordinateur ou sur la VM selon la commande.
 
 !!! tip "Astuce"
     Avant de pousser un changement qui touche le dépôt d'annonce, `make test-perf` rejoue le job en local : un seuil
