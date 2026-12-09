@@ -1,3 +1,9 @@
+## [0.6.1](https://gitlab.com/kitaah/pme/compare/v0.6.0...v0.6.1) (2026-12-09)
+
+### Bug Fixes
+
+* keep the access token out of the k6 summary export ([479ab01](https://gitlab.com/kitaah/pme/commit/479ab016b19dcb49870f93f7adc180f197287c09))
+
 ## [0.6.0](https://gitlab.com/kitaah/pme/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 ### Features
