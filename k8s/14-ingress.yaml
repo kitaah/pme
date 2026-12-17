@@ -14,7 +14,8 @@
 #   grafana.localhost    -> grafana
 #   prometheus.localhost -> prometheus
 #   alloy.localhost      -> alloy (interface de suivi de la collecte des logs)
-#   garage.localhost     -> garage (photos des annonces, lues par URL signee)
+#   garage.localhost     -> garage, port 3900 (photos des annonces, lues par URL signee)
+#   garage-admin.localhost -> garage, port 3903 (interface web d'administration, jeton d'administration exige)
 # Loki, NATS, PostgreSQL et MkDocs n'ont pas d'ingress (Loki n'est interroge que par Grafana) : NATS et PostgreSQL restent joints par "make port-forward".
 #
 # Controleur : Traefik, installe par Helm (make ingress). Il remplace ingress-nginx, archive en mars 2026.
@@ -73,6 +74,7 @@ spec:
         - grafana.localhost
         - prometheus.localhost
         - alloy.localhost
+        - garage-admin.localhost
   rules:
     - host: pme.localhost
       http:
@@ -116,11 +118,21 @@ spec:
             pathType: Prefix
             backend:
               service: { name: alloy, port: { number: 12345 } }
+    # Interface web d'administration de Garage (port 3903) : buckets, cles d'acces, disposition, etat du cluster.
+    # Garage exige son jeton d'administration a la connexion ; le HTTPS de l'ingress evite qu'il circule en clair.
+    - host: garage-admin.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: garage, port: { number: 3903 } }
 ---
 # Stockage objet : le navigateur lit les photos ici, par URL signee de courte duree fournie par l'API (relation 13 du C4
 # niveau 2). Pas de validation de jeton a l'ingress : la signature de l'URL EST l'autorisation, et un jeton Keycloak ne
 # circulerait pas dans la balise <img> d'une page. Rien n'est public pour autant : sans signature valable, Garage refuse
-# la lecture. Seule l'interface S3 (3900) est exposee, jamais l'administration (3903).
+# la lecture. Ici, seule l'interface S3 (3900) est exposee ; l'administration (3903) a son propre nom d'hote,
+# garage-admin.localhost, dans l'Ingress `pme`.
 # Ingress a part : les middlewares s'appliquent a tout un Ingress, et les photos ont leur propre limite de debit
 # (garage-defaults, k8s/13-middlewares.yaml), plus large que celle de l'API.
 apiVersion: networking.k8s.io/v1

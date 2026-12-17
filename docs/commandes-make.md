@@ -142,7 +142,7 @@ atteinte : le composant ztunnel plante alors avec l'erreur « Too many open file
 | **`make hpa`** | Suit en continu l'autoscaling : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter. |
 | **`make charge`** | Test de montée en charge et de disponibilité sur le Minikube de l'ordinateur, en 2 à 4 minutes : charge k6, pods ajoutés par l'autoscaler, perte d'un pod. Tunnel ouvert (`make tunnel`) et k6 installé. Rien à saisir. Résultats dans `scaling-results/`. |
 | **`make tunnel`** | Redirige les ports 80 et 443 vers l'ingress (`sudo` demandé) et reste au premier plan. Utile pour un cluster créé sans publication des ports. Ne pas lancer avec `port-forward`. |
-| **`make hosts`** | Affiche la ligne à ajouter à `/etc/hosts` pour les noms en `.localhost` (application, Keycloak, Adminer, Grafana, Prometheus, Alloy et `garage.localhost` pour les photos), sans rien écrire. |
+| **`make hosts`** | Affiche la ligne à ajouter à `/etc/hosts` pour les noms en `.localhost` (application, Keycloak, Adminer, Grafana, Prometheus, Alloy, `garage.localhost` pour les photos et `garage-admin.localhost` pour l'administration de Garage), sans rien écrire. |
 
 ### Vérifications du maillage, du réseau et de l'ingress
 
@@ -259,7 +259,7 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 | **`make vm-inventaire`** | Écrit cette adresse dans `ansible/inventaire.ini`, fichier généré et non versionné. `make vm-deploy` le fait lui-même. |
 | **`make vm-status`** | Affiche l'état de la VM, son adresse et les pods de l'application. |
 | **`make vm-ssh`** | Ouvre une session SSH sur la VM. |
-| **`make vm-deploy`** | Déploie ou met à jour la plateforme sur la VM avec Ansible. Le mot de passe Vault est demandé. |
+| **`make vm-deploy`** | Déploie ou met à jour la plateforme sur la VM avec Ansible. Le mot de passe Vault est demandé. Par défaut, la VM reçoit la branche `main` du dépôt GitLab. `make vm-deploy BRANCHE=<branche>` y déploie une branche déjà poussée, pour la tester avant sa fusion. |
 | **`make vm-tunnel`** | Ouvre le tunnel SSH qui amène les ports 80 et 443 de l'ordinateur sur la VM. Laisser le terminal ouvert, `sudo` demandé. Le cluster local doit être arrêté. |
 | **`make vm-tunnel-stop`** | Ferme le tunnel SSH depuis un autre terminal, si le terminal du tunnel est perdu (`Ctrl+C` dans ce terminal fait la même chose ; `make vm-stop` l'appelle aussi). `sudo` demandé. |
 | **`make vm-hpa`** | Suit l'autoscaling sur la VM : charge actuelle, cible et nombre de pods. `Ctrl+C` pour quitter. |
@@ -267,6 +267,7 @@ les situations courantes sont regroupées dans [Usage courant de la VM](deploiem
 | **`make vm-k9s`** | Ouvre [k9s](outils/k9s.md) sur la VM, sur le namespace de l'application (`make k9s` lancé sur la VM). `q` pour quitter, `:ns` pour changer de namespace. Installé par Ansible. |
 | **`make vm-ingress-restart`** | Redémarre Traefik sur la VM, à lancer en cas de `502 Bad Gateway` partout. |
 | **`make vm-mesh-renew`** | Renouvelle les certificats du maillage Istio sur la VM, à lancer en cas de `CertificateExpired`. |
+| **`make vm-garage-admin-token`** | Affiche le jeton d'administration de [Garage](outils/garage.md) de la VM (`make garage-admin-token` lancé sur la VM). Il diffère de celui de l'ordinateur : chaque cluster a ses propres secrets. L'interface s'ouvre ensuite avec `make garage-admin`, tunnel ouvert (`make vm-tunnel`). |
 
 ### Runner GitLab auto-hébergé
 
@@ -303,6 +304,8 @@ n'est nécessaire et aucun job en cours n'est interrompu.
 | **`make prometheus`** | Ouvre la page des cibles de Prometheus. |
 | **`make grafana`** | Ouvre Grafana. |
 | **`make alloy`** | Ouvre l'interface d'Alloy, le collecteur de logs. |
+| **`make garage-admin`** | Ouvre l'interface web d'administration de [Garage](outils/garage.md) (`https://garage-admin.localhost`). La connexion demande le jeton d'administration, donné par `make garage-admin-token`. |
+| **`make garage-admin-token`** | Affiche le jeton d'administration de Garage, lu dans le Secret du cluster : c'est la valeur que Garage utilise réellement. Exige un cluster démarré et déployé. |
 
 Si aucun navigateur ne peut être lancé, chaque commande affiche l'adresse à ouvrir à la main.
 

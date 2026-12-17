@@ -1,6 +1,6 @@
 # Configuration de Garage (stockage objet compatible S3), montee dans /etc/garage.toml.
 # Les secrets ne sont PAS ici : ils viennent du Secret chiffre, par les variables
-# GARAGE_RPC_SECRET et GARAGE_ADMIN_TOKEN (voir k8s/03-garage.yaml).
+# GARAGE_RPC_SECRET et GARAGE_ADMIN_TOKEN (voir k8s/05-garage.yaml).
 
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"

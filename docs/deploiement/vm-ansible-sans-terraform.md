@@ -636,7 +636,7 @@ Aucun réglage système permanent n'est fait : abaisser `net.ipv4.ip_unprivilege
 | `https://keycloak.localhost` | Connexion et administration Keycloak |
 
 Les autres interfaces suivent le même schéma : `https://adminer.localhost`, `https://grafana.localhost`,
-`https://prometheus.localhost`, `https://alloy.localhost` et `https://garage.localhost`.
+`https://prometheus.localhost`, `https://alloy.localhost`, `https://garage.localhost` et `https://garage-admin.localhost`.
 
 Pour contrôler la chaîne de certificats sans passer par le navigateur :
 

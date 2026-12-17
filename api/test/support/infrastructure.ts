@@ -102,7 +102,7 @@ export interface GarageInfo {
 }
 
 /** Meme image que le cluster (k8s/05-garage.yaml) : le test porte sur le stockage reellement deploye. */
-const GARAGE_IMAGE = 'dxflrs/garage:v1.1.0@sha256:fdb8272fcbe643eef830ee17874d5d4ed623a86501f1acbac8012583113b1c26';
+const GARAGE_IMAGE = 'dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013';
 
 /** Meme configuration qu'en deploiement (k8s/config/garage.toml), un seul noeud, secrets de test. */
 const GARAGE_CONFIG = `
