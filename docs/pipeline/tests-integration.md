@@ -43,7 +43,7 @@ La pipeline lance **41 tests d'intégration** dans un seul job : 31 pour l'API e
 |---|---|---|
 | **PostgreSQL** | 18 (image Alpine) | Stocke les annonces et la file de modération. |
 | **NATS avec JetStream** | 2.14 (image Alpine) | Transmet les événements entre l'API et la modération. |
-| **Garage** | 1.1.0 (image du cluster) | Stocke les photos des annonces, comme dans le POC (stockage objet compatible S3). |
+| **Garage** | 2.6.0 (image du cluster) | Stocke les photos des annonces, comme dans le POC (stockage objet compatible S3). |
 | **Faux Keycloak** | Serveur local | Signe les jetons, ce qui évite de démarrer le vrai Keycloak. |
 
 ### API (31 tests)

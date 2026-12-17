@@ -59,7 +59,8 @@ spec:
 ---
 # Stockage objet (Garage) : l'API (ecriture des photos) et l'ingress Traefik, qui achemine les
 # lectures du navigateur. Le service de moderation n'est pas autorise : il n'a aucune relation avec
-# le stockage dans le C4. Le port d'administration (3903) n'est ouvert a personne.
+# le stockage dans le C4. Le port d'administration (3903) n'est ouvert qu'a Traefik, pour l'interface
+# web d'administration (garage-admin.localhost) : l'API n'y a pas acces.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -83,6 +84,17 @@ spec:
               app.kubernetes.io/name: traefik
       ports:
         - { protocol: TCP, port: 3900 }
+        - { protocol: TCP, port: 15008 }
+    # Interface web d'administration : Traefik seulement.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - { protocol: TCP, port: 3903 }
         - { protocol: TCP, port: 15008 }
 ---
 # NATS : l'API (publie) et la moderation (lit). Le port de supervision 8222 n'est ouvert a personne.

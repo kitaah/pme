@@ -133,7 +133,8 @@ deux.
 | **PostgreSQL** | 5432 | API, service de modération, Keycloak, Grafana, Adminer |
 | **NATS** | 4222 | API, service de modération |
 | **Keycloak** | 8080 | Ingress (Traefik : connexion et clés des jetons), API, service de modération, tâche d'administration |
-| **Garage** | 3900 | API (écriture des photos), Ingress (Traefik : lecture par URL signée). Le service de modération n'y a aucun accès, et le port d'administration (3903) n'est ouvert à personne |
+| **Garage** | 3900 | API (écriture des photos), Ingress (Traefik : lecture par URL signée). Le service de modération n'y a aucun accès |
+| **Garage (administration)** | 3903 | Ingress (Traefik) seulement, pour l'interface web d'administration ; la connexion exige en plus le jeton d'administration de Garage. L'API n'y a pas accès |
 | **API** | 3000 | Ingress (Traefik), Prometheus |
 | **Service de modération** | 3001 | Ingress (Traefik), Prometheus |
 | **Interface** | 8080 | Ingress (Traefik) |

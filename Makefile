@@ -11,10 +11,10 @@
         port-forward stop-forward api moderation frontend \
         queues db-listings db-moderation \
         demo-stop-moderation demo-start-moderation demo-kill-api \
-        app keycloak nats adminer prometheus grafana alloy \
+        app keycloak nats adminer prometheus grafana alloy garage-admin garage-admin-token \
         docs-serve docs-check docs-image docs-run docs-stop scripts-perms \
         runner-dns runner-dns-on runner-dns-off \
-        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-hpa vm-charge vm-k9s vm-ingress-restart vm-mesh-renew
+        vm-help vm-create vm-destroy vm-start vm-stop vm-ip vm-inventaire vm-status vm-ssh vm-deploy vm-tunnel vm-tunnel-stop vm-hpa vm-charge vm-k9s vm-ingress-restart vm-mesh-renew vm-garage-admin-token
 
 # NS sert aux commandes kubectl. Il n'est PAS propage aux manifestes : le namespace est
 # fixe dans k8s/kustomization.yaml (voir la documentation, page Architecture).
@@ -53,6 +53,7 @@ GRAFANA_HOST ?= grafana.localhost
 PROMETHEUS_HOST ?= prometheus.localhost
 ALLOY_HOST ?= alloy.localhost
 GARAGE_HOST ?= garage.localhost
+GARAGE_ADMIN_HOST ?= garage-admin.localhost
 NATS_MONITOR_PORT ?= 8222
 DOCS_PORT ?= 8005
 DOCS_IMAGE_PORT ?= 8083
@@ -63,10 +64,11 @@ APP_URL := https://$(APP_HOST)
 KEYCLOAK_URL := https://$(KEYCLOAK_HOST)
 NATS_URL := https://localhost:$(NATS_MONITOR_PORT)
 ADMINER_URL := https://$(ADMINER_HOST)
+GARAGE_ADMIN_URL := https://$(GARAGE_ADMIN_HOST)
 PROMETHEUS_URL := https://$(PROMETHEUS_HOST)
 GRAFANA_URL := https://$(GRAFANA_HOST)
 ALLOY_URL := https://$(ALLOY_HOST)
-HOSTS := $(APP_HOST) $(KEYCLOAK_HOST) $(ADMINER_HOST) $(GRAFANA_HOST) $(PROMETHEUS_HOST) $(ALLOY_HOST) $(GARAGE_HOST)
+HOSTS := $(APP_HOST) $(KEYCLOAK_HOST) $(ADMINER_HOST) $(GRAFANA_HOST) $(PROMETHEUS_HOST) $(ALLOY_HOST) $(GARAGE_HOST) $(GARAGE_ADMIN_HOST)
 
 # Charge .env s'il existe (POSTGRES_*, NATS_*, KEYCLOAK_ADMIN*, GRAFANA_ADMIN*), non versionne.
 -include .env
@@ -119,6 +121,7 @@ help:
 	@echo "    make garage-secrets           - Genere dans .env les secrets de Garage s'ils manquent (fait par make seal)"
 	@echo "    make db-secrets               - Genere dans .env les mots de passe des comptes PostgreSQL de chaque service s'ils manquent (fait par make seal)"
 	@echo "    make garage-init              - Mise en service du stockage des photos : disposition, depot et cle (fait par make deploy)"
+	@echo "    make garage-admin-token       - Affiche le jeton d'administration de Garage, a coller dans make garage-admin"
 	@echo "    make redeploy                 - image + redemarrage des 3 deployments (apres une modification du code)"
 	@echo "    make undeploy                 - Supprime le namespace (donnees comprises)"
 	@echo ""
@@ -163,7 +166,7 @@ help:
 	@echo ""
 	@echo "  Machine virtuelle et Ansible : make vm-help"
 	@echo ""
-	@echo "  Ouvrir : make app | keycloak | nats | adminer | prometheus | grafana | alloy"
+	@echo "  Ouvrir : make app | keycloak | nats | adminer | prometheus | grafana | alloy | garage-admin"
 
 # ---- Cluster Minikube ----
 
@@ -919,6 +922,17 @@ nats:
 adminer:
 	@xdg-open "$(ADMINER_URL)" 2>/dev/null || open "$(ADMINER_URL)" 2>/dev/null || echo "Ouvrir : $(ADMINER_URL)"
 
+# Interface web d'administration de Garage : la connexion demande le jeton d'administration (GARAGE_ADMIN_TOKEN dans .env).
+garage-admin:
+	@xdg-open "$(GARAGE_ADMIN_URL)" 2>/dev/null || open "$(GARAGE_ADMIN_URL)" 2>/dev/null || echo "Ouvrir : $(GARAGE_ADMIN_URL)"
+
+# Jeton a coller dans l'interface d'administration. Lu dans le Secret du cluster, et non dans .env : c'est la valeur
+# que Garage utilise reellement (les deux different si .env a ete modifie sans make seal ni make deploy).
+garage-admin-token:
+	@t=$$(kubectl -n $(NS) get secret pme-secrets -o jsonpath='{.data.garage-admin-token}' 2>/dev/null); \
+	test -n "$$t" || { echo "Jeton introuvable dans le Secret pme-secrets : le cluster est-il demarre et deploye (make deploy) ?" >&2; exit 1; }; \
+	echo "$$t" | base64 -d; echo
+
 prometheus:
 	@xdg-open "$(PROMETHEUS_URL)/targets" 2>/dev/null || open "$(PROMETHEUS_URL)/targets" 2>/dev/null || echo "Ouvrir : $(PROMETHEUS_URL)/targets"
 
@@ -995,6 +1009,7 @@ vm-help:
 	@echo "  make vm-status                - Etat de la VM, adresse et pods de l'application"
 	@echo "  make vm-ssh                   - Ouvre une session SSH sur la VM"
 	@echo "  make vm-deploy                - Deploie ou met a jour la plateforme sur la VM avec Ansible (mot de passe Vault demande)"
+	@echo "                                  BRANCHE=<branche> deploie une branche poussee sur GitLab au lieu de main"
 	@echo "  make vm-tunnel                - Ouvre le tunnel SSH vers la VM : ports 80 et 443 de l'ordinateur (laisser ouvert, mot de passe demande)"
 	@echo "  make vm-tunnel-stop           - Ferme le tunnel depuis un autre terminal (si le terminal du tunnel est perdu)"
 	@echo "  make vm-hpa                   - Suit l'autoscaling sur la VM : charge, cible et nombre de pods (Ctrl+C pour quitter)"
@@ -1002,6 +1017,7 @@ vm-help:
 	@echo "  make vm-k9s                   - Ouvre k9s sur la VM : interface en terminal pour suivre les pods, logs et evenements (q pour quitter)"
 	@echo "  make vm-ingress-restart       - Redemarre Traefik sur la VM : a lancer en cas de 502 Bad Gateway partout"
 	@echo "  make vm-mesh-renew            - Renouvelle les certificats du maillage Istio sur la VM : a lancer en cas de CertificateExpired"
+	@echo "  make vm-garage-admin-token    - Affiche le jeton d'administration de Garage de la VM (interface https://$(GARAGE_ADMIN_HOST), tunnel ouvert)"
 
 # Terraform est lance avec -chdir : la commande marche depuis la racine du depot, sans `cd`, et ne cree aucun fichier d'etat ailleurs.
 VM_TERRAFORM_REQUIS = @command -v terraform >/dev/null || { echo "Terraform est absent : voir docs/deploiement/vm-ansible.md (partie 1, etape 7)"; exit 1; }
@@ -1066,8 +1082,11 @@ vm-ssh:
 	$(VM_ADRESSE_REQUISE)
 	@ssh -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM)
 
+# Par defaut, Ansible deploie la branche main du depot GitLab (ansible/group_vars/all/vars.yml : repo_version). Pour tester
+# une branche sur la VM avant sa fusion : make vm-deploy BRANCHE=feat/ma-branche (elle doit etre poussee sur GitLab).
+BRANCHE ?=
 vm-deploy: vm-inventaire
-	cd ansible && ansible-playbook playbook.yml --ask-vault-pass
+	cd ansible && ansible-playbook playbook.yml --ask-vault-pass $(if $(BRANCHE),-e repo_version=$(BRANCHE))
 
 # Meme principe que `make tunnel`, mais vers la VM : les navigateurs envoient les noms .localhost vers l'ordinateur, il faut donc
 # y faire arriver les ports 80 et 443. Ports privilegies, d'ou sudo. Le cluster local doit etre arrete (make minikube-down).
@@ -1110,3 +1129,9 @@ vm-ingress-restart:
 vm-mesh-renew:
 	$(VM_ADRESSE_REQUISE)
 	@ssh -i $(VM_KEY) $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make mesh-renew'
+
+# Jeton d'administration de Garage sur la VM : celui du Secret du cluster de la VM, different de celui de l'ordinateur.
+# L'interface s'ouvre avec make garage-admin, une fois le tunnel ouvert (make vm-tunnel).
+vm-garage-admin-token:
+	$(VM_ADRESSE_REQUISE)
+	@ssh -i $(VM_KEY) -o ConnectTimeout=5 $(VM_USER)@$(ADRESSE_VM) 'cd $(VM_REPO) && make -s garage-admin-token'

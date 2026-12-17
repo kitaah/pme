@@ -149,7 +149,7 @@ bord, n'est pas exposée non plus.
 - Il écrit un log de chaque requête, au format JSON, consultable avec la commande de log ci-dessous.
 - Sans lui, chaque interface exigerait une redirection de port distincte, à relancer à chaque session de travail.
 
-Les sept noms d'hôte sont les suivants :
+Les huit noms d'hôte sont les suivants :
 
 | Adresse | Service | Port | Rôle |
 |---|---|---|---|
@@ -159,7 +159,8 @@ Les sept noms d'hôte sont les suivants :
 | **<https://grafana.localhost>** | `grafana` | 3000 | Tableaux de bord. |
 | **<https://prometheus.localhost>** | `prometheus` | 9090 | Mesures brutes et état de la collecte. |
 | **<https://alloy.localhost>** | `alloy` | 12345 | Suivi de la collecte des logs. |
-| **<https://garage.localhost>** | `garage` | 3900 | Lecture des photos par URL signée, sans contrôle de jeton : la signature est l'autorisation, et la lecture est limitée à 600 requêtes par minute. L'administration (3903) n'est jamais exposée. |
+| **<https://garage.localhost>** | `garage` | 3900 | Lecture des photos par URL signée, sans contrôle de jeton : la signature est l'autorisation, et la lecture est limitée à 600 requêtes par minute. |
+| **<https://garage-admin.localhost>** | `garage` | 3903 | Interface web d'administration de Garage : buckets, clés d'accès, disposition. La connexion exige le jeton d'administration de Garage. |
 
 !!! note "À savoir"
     Ces noms d'hôte figurent aussi dans le `Makefile`, dans la configuration de Keycloak, de l'API, de la modération,
@@ -200,7 +201,7 @@ Les sept noms d'hôte sont les suivants :
 La ligne à ajouter une seule fois au fichier hosts est la suivante :
 
 ```
-127.0.0.1 pme.localhost keycloak.localhost adminer.localhost grafana.localhost prometheus.localhost alloy.localhost garage.localhost
+127.0.0.1 pme.localhost keycloak.localhost adminer.localhost grafana.localhost prometheus.localhost alloy.localhost garage.localhost garage-admin.localhost
 ```
 
 Ce fichier se trouve dans `/etc/hosts` sous Linux et macOS, et dans `C:\Windows\System32\drivers\etc\hosts` sous

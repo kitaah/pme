@@ -5,10 +5,11 @@
 | Information | Détail |
 |---|---|
 | **Rôle** | Stocke les photos des annonces, en dehors de la base de données |
-| **Version** | Garage 1.1, image `dxflrs/garage`, licence AGPLv3, projet français (Deuxfleurs) |
+| **Version** | Garage 2.6, image `dxflrs/garage` (tag fixe épinglé par empreinte), licence AGPLv3, projet français (Deuxfleurs) |
 | **Interface** | S3, celle d'Amazon : le même code fonctionne devant Garage en local et devant un hébergeur européen en production |
 | **Bucket** | `pme-photos`, préfixe `pending/` pour les annonces en attente de validation |
 | **Adresse en local** | <https://garage.localhost>, par l'ingress, en lecture seule et par URL signée |
+| **Administration** | <https://garage-admin.localhost>, interface web protégée par le jeton d'administration |
 
 ## Description
 
@@ -91,6 +92,9 @@ Voici ce que fait l'API avec chaque photo :
 |---|---|
 | **`make garage-init`** | Met Garage en service : disposition, bucket `pme-photos` et clé d'accès de l'API. Lancée par `make deploy`, sans effet si tout est déjà en place. |
 | **`make garage-secrets`** | Génère dans `.env` les secrets de Garage qui manquent ou valent `CHANGE_ME`. Lancée par `make seal`. |
+| **`make garage-admin`** | Ouvre l'interface web d'administration (<https://garage-admin.localhost>). |
+| **`make garage-admin-token`** | Affiche le jeton d'administration à coller dans le champ de connexion de l'interface. |
+| **`make vm-garage-admin-token`** | Même chose pour le Garage de la VM, depuis l'ordinateur. |
 | **`kubectl -n pme exec deploy/garage`**<br>**`-- /garage status`** | Affiche l'état du nœud et sa disposition. |
 | **`kubectl -n pme exec deploy/garage`**<br>**`-- /garage bucket info pme-photos`** | Affiche le bucket, sa taille et le nombre d'objets. |
 
@@ -114,7 +118,94 @@ Après un `minikube delete`, l'enchaînement est le suivant :
     Pour vérifier qu'une photo est bien rangée, lancez `kubectl -n pme exec deploy/garage -- /garage bucket info pme-photos` :
     le nombre d'objets augmente d'un à chaque annonce déposée avec photo, et revient en arrière si la publication échoue.
 
+## Interface web d'administration
+
+Depuis la version 2.6, Garage fournit une **interface web d'administration** : une console dans le navigateur qui
+reprend les fonctions de la ligne de commande `garage`.
+
+**Ce qu'elle permet :**
+
+- Suivre l'état du cluster : nœuds, espace disponible, santé.
+- Consulter et modifier la **disposition** (layout), c'est-à-dire la répartition des données entre les nœuds.
+- Gérer les **buckets** et les **clés d'accès** S3, et les droits de chaque clé sur chaque bucket.
+
+Elle ne permet pas de parcourir les fichiers rangés dans un bucket, donc de voir les photos.
+
+**Comment elle est exposée.** Elle est servie par Garage sur son port d'administration (3903). Dans le POC, ce port
+n'est joignable que par Traefik, à l'adresse <https://garage-admin.localhost> :
+
+- Le **HTTPS** est indispensable : le jeton d'administration accompagne chaque requête, il ne doit jamais circuler en
+  clair.
+- Les règles réseau (`NetworkPolicy` et `AuthorizationPolicy` d'Istio) n'ouvrent le port 3903 qu'à Traefik : l'API du
+  POC, qui n'utilise que l'interface S3, n'y a pas accès.
+
+**Se connecter :**
+
+1. Ouvrir l'interface : `make garage-admin`.
+2. Afficher le jeton d'administration : `make garage-admin-token`. Il est lu dans le **Secret** du cluster (l'objet
+   Kubernetes qui porte les mots de passe), c'est-à-dire la valeur que Garage utilise réellement.
+3. Coller ce jeton dans le champ de connexion.
+
+Sur la VM, le principe est le même, tunnel ouvert (`make vm-tunnel`) : `make garage-admin` ouvre l'interface, et
+`make vm-garage-admin-token` affiche le jeton de la VM. Il diffère de celui de l'ordinateur : chaque cluster a ses propres
+secrets.
+
+!!! warning "Attention"
+    Ce jeton est le jeton **maître** : il donne tous les droits sur Garage. Il convient pour le poste de développement.
+    En production, chaque administrateur reçoit son propre jeton, limité dans le temps et révocable seul
+    (`garage admin-token create`), et l'interface n'est joignable que depuis le réseau d'administration (VPN).
+
+## Montée de version : de 1.1 à 2.6
+
+Le POC est passé de Garage 1.1.0 (mars 2025) à **2.6.0** (novembre 2026), la dernière version publiée. La branche 1.x
+ne reçoit plus de mises à jour, donc plus de correctifs de sécurité.
+
+**Ce qui change en version 2 :**
+
+- L'**API d'administration** (l'interface HTTP qui pilote Garage : création de bucket, de clé, etc.) est réécrite : ses
+  adresses passent de `/v1/...` à `/v2/...`.
+- La **ligne de commande** `garage` devient un simple client de cette API.
+- L'option `replication_mode` du fichier de configuration est supprimée, au profit de `replication_factor`.
+
+**Ce qui ne change pas pour le POC :**
+
+- L'API du POC ne parle à Garage qu'en **S3** (port 3900) : aucun appel à l'API d'administration.
+- La sonde **`/health`** (port 3903), utilisée par Kubernetes pour savoir si le pod est prêt, existe toujours.
+- Les commandes de `make garage-init` (`layout assign`, `layout apply`, `bucket create`, `key import`, `bucket allow`)
+  gardent la même syntaxe.
+- `k8s/config/garage.toml` utilisait déjà `replication_factor` : il reste tel quel.
+
+**Où la version est fixée.** À deux endroits, qui doivent toujours rester identiques :
+
+- `k8s/05-garage.yaml` : le Garage du cluster.
+- `api/test/support/infrastructure.ts` : le Garage des tests d'intégration (Testcontainers).
+
+L'image est **épinglée par son empreinte** (`digest` `sha256`) en plus du tag : un tag peut être republié avec un autre
+contenu, une empreinte désigne toujours exactement la même image.
+
+**Mettre à jour un cluster déjà en service.** Au premier démarrage en 2.6, Garage convertit les métadonnées écrites
+en 1.1 (la liste des buckets, des clés et des objets). La conversion est sans retour : l'ancienne version ne relit plus
+le volume. La procédure suivie en entreprise :
+
+1. Faire un **snapshot** (copie de sauvegarde) des métadonnées : `kubectl -n pme exec deploy/garage -- /garage meta snapshot`.
+2. Déployer la nouvelle image : `make deploy`.
+3. Vérifier l'état du nœud (`/garage status`) et la présence du bucket (`/garage bucket info pme-photos`).
+
+Sur le poste de développement, où les photos sont des données de démonstration, on peut aussi repartir d'un volume vide :
+
+```bash
+kubectl -n pme delete deployment garage
+kubectl -n pme delete pvc garage-data
+make deploy          # recrée le volume et relance make garage-init
+make seed-listings   # recrée les annonces de démonstration
+```
+
+!!! note "Vérifier l'empreinte"
+    Avant de valider la montée de version, lancez `docker buildx imagetools inspect dxflrs/garage:v2.6.0` : la ligne
+    `Digest` affiche l'empreinte publiée sur Docker Hub. Elle doit être celle écrite dans les deux fichiers.
+
 ## Pour aller plus loin
 
 - [Site du projet Garage](https://garagehq.deuxfleurs.fr/)
+- [Migration de 1.x vers 2.0](https://garagehq.deuxfleurs.fr/documentation/working-documents/migration-2/)
 - [Documentation S3 compatible](https://garagehq.deuxfleurs.fr/documentation/connect/)

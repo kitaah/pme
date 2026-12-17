@@ -43,12 +43,13 @@ déploiement, pour qu'on les lance en connaissance de cause.
 | **`make vm-ssh`** | Ouvrir une session sur la VM, pour y lancer des commandes à la main |
 | **`make vm-ip`** | Afficher l'adresse de la VM, demandée à libvirt |
 | **`make vm-inventaire`** | Écrire cette adresse dans `ansible/inventaire.ini` (fait par `make vm-deploy`) |
-| **`make vm-deploy`** | Mettre à jour la plateforme avec Ansible (mot de passe Vault demandé). |
+| **`make vm-deploy`** | Mettre à jour la plateforme avec Ansible (mot de passe Vault demandé). Déploie la branche `main` de GitLab ; `make vm-deploy BRANCHE=<branche>` déploie une branche déjà poussée, pour la tester avant sa fusion |
 | **`make vm-hpa`** | Suivre l'autoscaling sur la VM : charge, cible et nombre de pods (`Ctrl+C` pour quitter) |
 | **`make vm-charge`** | Tester la montée en charge et la disponibilité, en 2 minutes 30 environ, sans rien saisir ([détails et job de pipeline](test-montee-en-charge.md)) |
 | **`make vm-k9s`** | Suivre les pods, leurs logs et les événements dans une interface en terminal (`q` pour quitter) |
 | **`make vm-ingress-restart`** | Corriger un `502 Bad Gateway` partout |
 | **`make vm-mesh-renew`** | Corriger un `CertificateExpired` ou des pods en erreur après une pause |
+| **`make vm-garage-admin-token`** | Afficher le jeton d'administration de Garage de la VM, à coller dans l'interface ouverte par `make garage-admin` (tunnel ouvert) |
 | **`make vm-help`** | Lister ces commandes |
 
 ## Scénarios
